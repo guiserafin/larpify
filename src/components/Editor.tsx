@@ -308,12 +308,12 @@ export function Editor({ d, update }: { d: Data; update: Update }) {
         <p className="hint">Usa o artista nº 1 da lista acima.</p>
         <Text label="Título" value={d.topArtist.headline} onChange={(headline) => a1({ headline })} />
         <div className="two">
-          <Text label="Top fã %" value={d.topArtist.fanPercent} onChange={(fanPercent) => a1({ fanPercent })} />
-          <Num label="Nº de fã global" value={d.topArtist.globalRank} onChange={(globalRank) => a1({ globalRank })} />
+          <Text label="Top fan %" value={d.topArtist.fanPercent} onChange={(fanPercent) => a1({ fanPercent })} />
+          <Num label="Global fan #" value={d.topArtist.globalRank} onChange={(globalRank) => a1({ globalRank })} />
         </div>
         <label className="check">
           <input type="checkbox" checked={d.topArtist.tied} onChange={(e) => a1({ tied: e.target.checked })} />
-          Mostrar selo “empatado”
+          Mostrar selo “Tied”
         </label>
         <label className="check">
           <input type="checkbox" checked={d.topArtist.grayscale} onChange={(e) => a1({ grayscale: e.target.checked })} />

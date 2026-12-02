@@ -10,6 +10,7 @@ export interface Theme {
 }
 
 export const THEMES: Theme[] = [
+  { id: 'holo', name: 'Holográfica', bg: '#121027', ink: '#f3f1ff', muted: '#a9a5cf', accents: ['#5e4ee6', '#bdeee4', '#f6c56b', '#7bb8ee'] },
   { id: 'aurora', name: 'Aurora', bg: '#0d0c12', ink: '#f6f3ea', muted: '#a8a4b5', accents: ['#c6f432', '#ff5e3a', '#8a6bff', '#ff9ec7'] },
   { id: 'oceano', name: 'Oceano', bg: '#06141a', ink: '#ecfbf8', muted: '#93b4b8', accents: ['#2ee6c5', '#3d7bff', '#f5f06b', '#ff7d6b'] },
   { id: 'brasa', name: 'Brasa', bg: '#150909', ink: '#fff1e6', muted: '#c2a399', accents: ['#ffb21a', '#ff3d2e', '#ffd9c2', '#c03bff'] },

@@ -213,6 +213,13 @@ function TopArtist({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
       <div className="tc-glow" />
       <h2 className="tc-title">{fill(ta.headline, d)}</h2>
       <div className="tc">
+        <svg className="tc-grain" aria-hidden>
+          <filter id={`grain${idx}`}>
+            <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" />
+            <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0" />
+          </filter>
+          <rect width="100%" height="100%" filter={`url(#grain${idx})`} />
+        </svg>
         <div className="tc-main">
           <div className="tc-photo">
             <Cover src={a?.image ?? null} label={a?.name ?? '?'} theme={t} round className={ta.grayscale ? 'bw' : ''} />
@@ -222,13 +229,13 @@ function TopArtist({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
           <div className="tc-rule" />
           <div className="tc-stats">
             <div>
-              <span className="tc-label">Top fã %</span>
+              <span className="tc-label">Top fan %</span>
               <span className="tc-value">{ta.fanPercent}</span>
             </div>
             <div>
-              <span className="tc-label">Nº de fã global</span>
-              <span className="tc-value">{fmt(ta.globalRank)}</span>
-              {ta.tied && <span className="tc-tied">empatado</span>}
+              <span className="tc-label">Global fan #</span>
+              <span className="tc-value">{new Intl.NumberFormat('en-US').format(Math.round(ta.globalRank || 0))}</span>
+              {ta.tied && <span className="tc-tied">Tied</span>}
             </div>
           </div>
         </div>

@@ -261,8 +261,8 @@ input, textarea { font: inherit; }
 /* top artist — collectible card */
 .s-tcard { background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--c) 32%, var(--bg)) 0%, var(--bg) 55%), var(--bg) !important; }
 .tc-glow { position: absolute; inset: auto -40px -60px -40px; height: 260px; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 30%, transparent), transparent); }
-.tc-title { position: absolute; top: 46px; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--display); font-weight: 800; font-size: 25px; letter-spacing: -.02em; color: color-mix(in srgb, var(--c) 55%, #fff); }
-.tc { position: absolute; left: 24px; top: 108px; width: 312px; height: 410px; border-radius: 70px 18px 18px 22px; overflow: hidden; display: flex; transform: rotate(-1.2deg);
+.tc-title { position: absolute; top: 44px; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--display); font-weight: 800; font-size: 23px; letter-spacing: -.01em; color: color-mix(in srgb, var(--c) 45%, #fff); }
+.tc { position: absolute; left: 22px; top: 106px; width: 316px; height: 422px; border-radius: 88px 20px 20px 20px; overflow: hidden; display: flex; transform: rotate(1.3deg);
   background:
     radial-gradient(90% 55% at 15% 0%, color-mix(in srgb, var(--a) 85%, #fff) 0%, transparent 60%),
     radial-gradient(70% 50% at 100% 30%, color-mix(in srgb, #fff 55%, var(--e)) 0%, transparent 70%),
@@ -270,25 +270,26 @@ input, textarea { font: inherit; }
   box-shadow: 0 30px 60px -20px rgba(0,0,0,.75), inset 0 0 0 1px rgba(255,255,255,.35); }
 .tc::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.22) 45%, transparent 60%); mix-blend-mode: soft-light; }
 .tc-main { position: relative; flex: 1; min-width: 0; padding: 22px 20px 18px; display: flex; flex-direction: column; background: linear-gradient(to bottom, transparent 42%, rgba(14,10,40,.45) 100%); }
-.tc-photo { align-self: center; width: 172px; height: 172px; padding: 4px; border-radius: 50%; background: linear-gradient(145deg, #fff, #9aa0b4 40%, #f4f4f8 60%, #8a8fa3); box-shadow: 0 10px 24px -8px rgba(0,0,0,.5); position: relative; z-index: 1; }
+.tc-photo { align-self: center; margin-left: 6px; width: 202px; height: 202px; padding: 3px; border-radius: 50%; background: linear-gradient(145deg, #fff, #9aa0b4 40%, #f4f4f8 60%, #8a8fa3); box-shadow: 0 10px 24px -8px rgba(0,0,0,.5); position: relative; z-index: 1; }
 .tc-photo .cover { width: 100%; height: 100%; font-size: 26px; }
 .tc-photo .cover.bw { filter: grayscale(1) contrast(1.08); }
 .tc-sparkles { position: absolute; left: 0; top: 0; width: 264px; height: 400px; pointer-events: none; z-index: 2; }
-.tc-name { position: relative; z-index: 3; margin-top: auto; font-family: var(--display); font-weight: 800; font-size: 46px; line-height: .95; letter-spacing: -.045em; color: #fff; text-shadow: 0 2px 18px rgba(20,10,60,.45); overflow-wrap: anywhere; }
-.tc-rule { height: 2px; background: rgba(255,255,255,.85); margin: 18px 0 12px; border-radius: 2px; }
+.tc-name { position: relative; z-index: 3; margin-top: auto; font-family: 'Archivo Variable', var(--display); font-stretch: 68%; font-weight: 700; font-size: 54px; line-height: .92; letter-spacing: -.02em; color: #fff; text-shadow: 0 2px 18px rgba(20,10,60,.45); overflow-wrap: anywhere; }
+.tc-rule { height: 1.5px; background: rgba(255,255,255,.9); margin: 16px 0 10px; border-radius: 2px; }
 .tc-stats { display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px; color: #fff; }
 .tc-stats > div { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
-.tc-label { font-family: var(--display); font-size: 10.5px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; opacity: .92; }
-.tc-value { font-family: var(--display); font-weight: 750; font-size: 30px; letter-spacing: -.04em; line-height: 1.05; margin-top: 2px; white-space: nowrap; }
-.tc-tied { margin-top: 4px; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,.88); color: #241a5c; font-size: 8.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-.tc-spine { width: 44px; flex: none; display: flex; flex-direction: column; align-items: center; padding: 18px 0 14px; color: #17123a; border-left: 1px solid rgba(255,255,255,.45); border-top-left-radius: 26px; margin-top: 150px; background: linear-gradient(to bottom, rgba(255,255,255,.28), rgba(255,255,255,.08) 70%, color-mix(in srgb, var(--a) 40%, transparent)); position: relative; }
-.tc-spine::before { content: ''; position: absolute; left: -1px; right: 0; top: -150px; height: 150px; background: linear-gradient(to bottom, rgba(255,255,255,.35), rgba(255,255,255,.15)); border-left: 1px solid rgba(255,255,255,.45); }
+.tc-label { font-family: var(--display); font-size: 10px; font-weight: 800; letter-spacing: -.01em; text-transform: uppercase; }
+.tc-value { font-family: 'Archivo Variable', var(--display); font-stretch: 68%; font-weight: 600; font-size: 34px; letter-spacing: -.02em; line-height: 1; margin-top: 4px; white-space: nowrap; }
+.tc-tied { margin-top: 3px; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,.85); color: #2a2170; font-size: 7.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.tc-spine { width: 50px; flex: none; display: flex; flex-direction: column; align-items: center; padding: 18px 0 14px; color: #17123a; border-left: 1px solid rgba(255,255,255,.45); border-top-left-radius: 26px; margin-top: 150px; background: linear-gradient(to bottom, rgba(255,255,255,.28), rgba(255,255,255,.08) 70%, color-mix(in srgb, var(--a) 40%, transparent)); position: relative; }
+.tc-spine::before { content: ''; position: absolute; left: -1px; right: 0; top: -150px; height: 150px; display: none; background: linear-gradient(to bottom, rgba(255,255,255,.35), rgba(255,255,255,.15)); border-left: 1px solid rgba(255,255,255,.45); }
 .tc-spine span { writing-mode: vertical-rl; white-space: nowrap; }
-.tc-brand { position: absolute; top: -136px; font-family: var(--display); font-weight: 800; font-size: 17px; letter-spacing: -.02em; display: inline-flex; align-items: center; gap: 6px; }
+.tc-grain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .16; mix-blend-mode: overlay; pointer-events: none; z-index: 4; }
+.tc-brand { position: absolute; top: -132px; font-family: 'Archivo Variable', var(--display); font-stretch: 68%; font-weight: 800; font-size: 21px; letter-spacing: -.01em; display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; }
 .tc-brand svg { transform: rotate(90deg); }
 .tc-spine-txt { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
 .tc-serial { margin-top: auto; font-family: var(--display); font-weight: 800; font-size: 13px; letter-spacing: .02em; padding-top: 10px; border-top: 1px solid rgba(23,18,58,.35); }
-.tc-foot { position: absolute; left: 26px; right: 26px; bottom: 30px; display: flex; align-items: center; justify-content: space-between; font-family: var(--display); font-weight: 800; font-size: 18px; letter-spacing: .04em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 55%, #fff); }
-.tc-badge { width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--c) 55%, #fff); display: grid; place-items: center; }
+.tc-foot { position: absolute; left: 22px; right: 22px; bottom: 26px; display: flex; align-items: center; justify-content: space-between; font-family: var(--display); font-weight: 800; font-size: 19px; letter-spacing: .02em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 45%, #fff); }
+.tc-badge { width: 36px; height: 36px; border-radius: 50%; background: color-mix(in srgb, var(--c) 45%, #fff); display: grid; place-items: center; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text); cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--lime); }

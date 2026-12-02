@@ -26,7 +26,7 @@ export const STATUS_PRESETS: { title: string; description: string }[] = [
 ];
 
 export const DEFAULT_DATA: Data = {
-  theme: 'aurora',
+  theme: 'holo',
   seed: 7,
   enabled: {
     intro: true,
@@ -90,11 +90,11 @@ export const DEFAULT_DATA: Data = {
     ],
   },
   topArtist: {
-    headline: 'Meu artista do ano',
-    fanPercent: '0,1%',
+    headline: 'My Top Artist',
+    fanPercent: '0.1%',
     globalRank: 180476,
     tied: true,
-    spine: '1º artista do ano',
+    spine: '1st Top Artist',
     serial: '897',
     grayscale: true,
   },
