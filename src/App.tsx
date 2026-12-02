@@ -1,0 +1,266 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import JSZip from 'jszip';
+import { DEFAULT_DATA, SLIDE_LABELS } from './defaults';
+import { SLIDE_IDS, type Data, type SlideId } from './types';
+import { SLIDES } from './components/Slides';
+import { Editor } from './components/Editor';
+import { cardToBlob, download, shareOrDownload } from './exporter';
+import { Mark, themeById } from './art';
+
+const KEY = 'larpify:v1';
+const CARD_W = 360;
+const CARD_H = 640;
+
+function load(): Data {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return DEFAULT_DATA;
+    const saved = JSON.parse(raw) as Partial<Data>;
+    return { ...DEFAULT_DATA, ...saved, enabled: { ...DEFAULT_DATA.enabled, ...(saved.enabled ?? {}) } };
+  } catch {
+    return DEFAULT_DATA;
+  }
+}
+
+/** Renders a card at its native 360×640 size, visually scaled to fit `maxW`/`maxH`. */
+function Scaled({ maxW, maxH, children }: { maxW: number; maxH?: number; children: ReactNode }) {
+  const s = Math.min(1.6, maxW / CARD_W, maxH ? maxH / CARD_H : Infinity);
+  return (
+    <div className="scaled" style={{ width: CARD_W * s, height: CARD_H * s }}>
+      <div style={{ transform: `scale(${s})`, transformOrigin: 'top left', width: CARD_W, height: CARD_H }}>{children}</div>
+    </div>
+  );
+}
+
+function useWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [w, setW] = useState(0);
+  useLayoutEffect(() => {
+    if (!ref.current) return;
+    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width));
+    ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w] as const;
+}
+
+function useViewport() {
+  const [v, setV] = useState({ w: window.innerWidth, h: window.innerHeight });
+  useEffect(() => {
+    const on = () => setV({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return v;
+}
+
+const STORY_MS = 6000;
+
+function Story({ d, ids, start, onClose }: { d: Data; ids: SlideId[]; start: number; onClose: () => void }) {
+  const [i, setI] = useState(start);
+  const [paused, setPaused] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const vp = useViewport();
+
+  const next = useCallback(() => setI((x) => (x + 1 < ids.length ? x + 1 : x)), [ids.length]);
+  const prev = useCallback(() => setI((x) => Math.max(0, x - 1)), []);
+
+  useEffect(() => {
+    if (paused || i >= ids.length - 1) return;
+    const t = setTimeout(next, STORY_MS);
+    return () => clearTimeout(t);
+  }, [i, paused, ids.length, next]);
+
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowRight') next();
+      if (e.key === 'ArrowLeft') prev();
+      if (e.key === ' ') setPaused((p) => !p);
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, [next, prev, onClose]);
+
+  const id = ids[i];
+  const Slide = SLIDES[id];
+  const t = themeById(d.theme);
+
+  return (
+    <div className="story" style={{ background: t.bg }}>
+      <div className="story-stage">
+        <div className="story-bars">
+          {ids.map((_, j) => (
+            <span key={j}>
+              <i
+                className={j < i ? 'done' : j === i ? (paused ? 'run paused' : 'run') : ''}
+                style={{ animationDuration: `${STORY_MS}ms` }}
+                key={j === i ? `run-${i}` : j}
+              />
+            </span>
+          ))}
+        </div>
+        <div className="story-card" onPointerDown={() => setPaused(true)} onPointerUp={() => setPaused(false)} onPointerLeave={() => setPaused(false)}>
+          <Scaled maxW={Math.min(vp.w, 520)} maxH={vp.h - 96}>
+            <Slide ref={cardRef} d={d} idx={i} />
+          </Scaled>
+          <button className="tap left" onClick={prev} aria-label="Anterior" />
+          <button className="tap right" onClick={next} aria-label="Próximo" />
+        </div>
+        <div className="story-actions">
+          <button className="btn ghost" onClick={onClose}>
+            ✕ Fechar
+          </button>
+          <button
+            className="btn"
+            disabled={busy}
+            onClick={async () => {
+              if (!cardRef.current) return;
+              setBusy(true);
+              setPaused(true);
+              try {
+                await shareOrDownload(await cardToBlob(cardRef.current), `larpify-${String(i + 1).padStart(2, '0')}-${id}.png`);
+              } finally {
+                setBusy(false);
+                setPaused(false);
+              }
+            }}
+          >
+            {busy ? 'Gerando…' : '↓ Salvar este'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function App() {
+  const [d, setD] = useState<Data>(load);
+  const [tab, setTab] = useState<'edit' | 'view'>('edit');
+  const [story, setStory] = useState<number | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [saveWarn, setSaveWarn] = useState(false);
+  const refs = useRef<Partial<Record<SlideId, HTMLDivElement | null>>>({});
+  const [galleryRef, galleryW] = useWidth<HTMLDivElement>();
+
+  const update = useCallback((fn: (d: Data) => Data) => setD(fn), []);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(d));
+        setSaveWarn(false);
+      } catch {
+        setSaveWarn(true);
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [d]);
+
+  const ids = useMemo(() => SLIDE_IDS.filter((id) => d.enabled[id]), [d.enabled]);
+  const cols = galleryW > 1120 ? 3 : galleryW > 700 ? 2 : 1;
+  const cardW = Math.min(CARD_W, (galleryW - (cols - 1) * 24) / cols);
+
+  const saveOne = async (id: SlideId, n: number) => {
+    const node = refs.current[id];
+    if (!node) return;
+    setBusy(id);
+    try {
+      await shareOrDownload(await cardToBlob(node), `larpify-${String(n + 1).padStart(2, '0')}-${id}.png`);
+    } catch (e) {
+      alert((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const saveAll = async () => {
+    setBusy('all');
+    try {
+      const zip = new JSZip();
+      for (const [n, id] of ids.entries()) {
+        const node = refs.current[id];
+        if (node) zip.file(`larpify-${String(n + 1).padStart(2, '0')}-${id}.png`, await cardToBlob(node));
+      }
+      download(await zip.generateAsync({ type: 'blob' }), `larpify-${d.profile.year}.zip`);
+    } catch (e) {
+      alert((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const t = themeById(d.theme);
+
+  return (
+    <div className="app" data-tab={tab}>
+      <header className="topbar">
+        <div className="logo">
+          <Mark color={t.accents[0]} size={20} />
+          <span>Larpify</span>
+          <em>retrospectiva musical do jeito que você quiser</em>
+        </div>
+        <div className="top-actions">
+          <button className="btn ghost" onClick={() => confirm('Voltar tudo para os dados de exemplo?') && setD(DEFAULT_DATA)}>
+            Resetar
+          </button>
+          <button className="btn ghost" onClick={() => ids.length && setStory(0)}>
+            ▶ Assistir
+          </button>
+          <button className="btn" onClick={saveAll} disabled={busy !== null || !ids.length}>
+            {busy === 'all' ? 'Gerando…' : '↓ Baixar todos'}
+          </button>
+        </div>
+      </header>
+
+      <nav className="tabs">
+        <button className={tab === 'edit' ? 'on' : ''} onClick={() => setTab('edit')}>
+          Editar
+        </button>
+        <button className={tab === 'view' ? 'on' : ''} onClick={() => setTab('view')}>
+          Ver slides ({ids.length})
+        </button>
+      </nav>
+
+      <main className="layout">
+        <aside className="pane-edit">
+          {saveWarn && <p className="warn">As imagens ficaram grandes demais pra salvar no navegador. Seus dados continuam aqui, mas podem se perder se você recarregar a página.</p>}
+          <Editor d={d} update={update} />
+          <p className="disclaimer">
+            Larpify é um projeto de fã para brincar. Não tem relação com nenhuma plataforma de streaming e os números são só o que você digitar.
+          </p>
+        </aside>
+        <section className="pane-view" ref={galleryRef}>
+          {galleryW > 0 && (
+            <div className="gallery" style={{ gridTemplateColumns: `repeat(${cols}, ${cardW}px)` }}>
+              {ids.map((id, n) => {
+                const Slide = SLIDES[id];
+                return (
+                  <figure key={id} className="tile">
+                    <div className="tile-card" onClick={() => setStory(n)}>
+                      <Scaled maxW={cardW}>
+                        <Slide d={d} idx={n} ref={(el) => (refs.current[id] = el)} />
+                      </Scaled>
+                    </div>
+                    <figcaption>
+                      <span>
+                        {n + 1}. {SLIDE_LABELS[id]}
+                      </span>
+                      <button className="link" disabled={busy !== null} onClick={() => saveOne(id, n)}>
+                        {busy === id ? 'gerando…' : '↓ PNG'}
+                      </button>
+                    </figcaption>
+                  </figure>
+                );
+              })}
+              {!ids.length && <p className="hint">Todos os slides estão desligados. Ligue algum no editor.</p>}
+            </div>
+          )}
+        </section>
+      </main>
+
+      {story !== null && <Story d={d} ids={ids} start={story} onClose={() => setStory(null)} />}
+    </div>
+  );
+}
