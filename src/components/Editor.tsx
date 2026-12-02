@@ -110,7 +110,6 @@ function usePick<T>(onPatch: (p: Partial<T>) => void, toPatch: (h: Hit) => Parti
   return [pick, busy] as const;
 }
 
-const firstArtist = (s: string) => s.split(' · ')[0];
 
 function TrackRow({ track, onPatch, index, onMove, playsLabel = 'Plays', showPlays = true }: { track: Track; onPatch: (p: Partial<Track>) => void; index?: number; onMove?: (dir: -1 | 1) => void; playsLabel?: string; showPlays?: boolean }) {
   const [pick, busy] = usePick<Track>(onPatch, (h) => ({ title: h.name, artist: h.subtitle }), 'cover');
@@ -143,27 +142,18 @@ function ArtistRow({ artist, onPatch, index, onMove }: { artist: Artist; onPatch
       <ImagePick label="Foto" round value={artist.image} onChange={(image) => onPatch({ image })} />
       <div className="row-fields">
         <SearchInput type="artist" placeholder="Nome (busque no Spotify)" value={artist.name} busy={busy} onChange={(name) => onPatch({ name })} onPick={pick} />
-        <input type="number" placeholder="Minutos" aria-label="Minutos" value={artist.minutes} onChange={(e) => onPatch({ minutes: Number(e.target.value) })} />
+        <div className="two">
+          <input type="text" placeholder="Top fã %" aria-label="Top fã %" value={artist.fanPercent} onChange={(e) => onPatch({ fanPercent: e.target.value })} />
+          <input type="number" placeholder="Fã global #" aria-label="Fã global #" value={artist.fanRank} onChange={(e) => onPatch({ fanRank: Number(e.target.value) })} />
+        </div>
+        <label className="check">
+          <input type="checkbox" checked={artist.tied} onChange={(e) => onPatch({ tied: e.target.checked })} />
+          Selo “Empate”
+        </label>
       </div>
       <div className="row-move">
         <button type="button" onClick={() => onMove(-1)} aria-label="Subir">↑</button>
         <button type="button" onClick={() => onMove(1)} aria-label="Descer">↓</button>
-      </div>
-    </div>
-  );
-}
-
-type AlbumData = Data['album'];
-
-function AlbumRow({ album, onPatch }: { album: AlbumData; onPatch: (p: Partial<AlbumData>) => void }) {
-  const [pick, busy] = usePick<AlbumData>(onPatch, (h) => ({ title: h.name, artist: firstArtist(h.subtitle) }), 'cover');
-  return (
-    <div className="row-item plain">
-      <ImagePick label="Capa" value={album.cover} onChange={(cover) => onPatch({ cover })} />
-      <div className="row-fields">
-        <SearchInput type="album" placeholder="Álbum (busque no Spotify)" value={album.title} busy={busy} onChange={(title) => onPatch({ title })} onPick={pick} />
-        <SearchInput type="artist" placeholder="Artista (busque no Spotify)" value={album.artist} onChange={(artist) => onPatch({ artist })} onPick={(h) => onPatch({ artist: h.name })} />
-        <input type="number" placeholder="Faixas tocadas" aria-label="Faixas tocadas" value={album.plays} onChange={(e) => onPatch({ plays: Number(e.target.value) })} />
       </div>
     </div>
   );
@@ -181,33 +171,27 @@ export function Editor({ d, update }: { d: Data; update: Update }) {
     update((x) => ({ ...x, topArtists: { ...x.topArtists, items: x.topArtists.items.map((t, j) => (j === i ? { ...t, ...patch } : t)) } }));
   const introTrack = (patch: Partial<Track>) =>
     update((x) => ({ ...x, introTrack: { ...x.introTrack, track: { ...x.introTrack.track, ...patch } } }));
-  const gift = (patch: Partial<Track>) => update((x) => ({ ...x, twin: { ...x.twin, gift: { ...x.twin.gift, ...patch } } }));
 
   const profile = p('profile');
-  const intro = p('intro');
   const it = p('introTrack');
   const mn = p('minutes');
-  const gn = p('genres');
-  const ts = p('topSongs');
-  const t1 = p('topSong');
-  const ta = p('topArtists');
-  const a1 = p('topArtist');
-  const al = p('album');
   const ag = p('age');
+  const gn = p('genres');
   const st = p('status');
-  const tw = p('twin');
+  const t1 = p('topSong');
+  const ts = p('topSongs');
+  const a1 = p('topArtist');
+  const ta = p('topArtists');
   const sm = p('summary');
 
   return (
     <div className="editor">
       <Section title="Você e o visual" d={d} update={update} open>
-        <div className="row-item plain">
-          <ImagePick label="Sua foto" round value={d.profile.avatar} onChange={(avatar) => profile({ avatar })} />
-          <div className="row-fields">
-            <Text label="Seu nome" value={d.profile.name} onChange={(name) => profile({ name })} />
-            <Num label="Ano" value={d.profile.year} onChange={(year) => profile({ year })} />
-          </div>
+        <div className="two">
+          <Text label="Seu nome" value={d.profile.name} onChange={(name) => profile({ name })} />
+          <Num label="Ano" value={d.profile.year} onChange={(year) => profile({ year })} />
         </div>
+        <Text label="Rodapé dos cards" value={d.profile.footer} onChange={(footer) => profile({ footer })} hint="Aparece embaixo de todos os cards. Deixe vazio para esconder." />
         <div className="field">
           <span>Paleta</span>
           <div className="swatches">
@@ -234,25 +218,30 @@ export function Editor({ d, update }: { d: Data; update: Update }) {
         <p className="hint">Dica: use <code>{'{nome}'}</code> e <code>{'{ano}'}</code> em qualquer texto.</p>
       </Section>
 
-      <Section id="intro" title={SLIDE_LABELS.intro} d={d} update={update}>
-        <Text label="Título" area value={d.intro.headline} onChange={(headline) => intro({ headline })} />
-        <Text label="Subtítulo" value={d.intro.sub} onChange={(sub) => intro({ sub })} />
-      </Section>
-
       <Section id="introTrack" title={SLIDE_LABELS.introTrack} d={d} update={update}>
         <Text label="Título" value={d.introTrack.headline} onChange={(headline) => it({ headline })} />
         <TrackRow track={d.introTrack.track} showPlays={false} onPatch={introTrack} />
-        <Text label="Quando" value={d.introTrack.date} onChange={(date) => it({ date })} />
+        <Text label="Data e hora" value={d.introTrack.date} onChange={(date) => it({ date })} />
       </Section>
 
       <Section id="minutes" title={SLIDE_LABELS.minutes} d={d} update={update}>
         <Text label="Título" value={d.minutes.headline} onChange={(headline) => mn({ headline })} />
         <Num label="Minutos ouvidos" value={d.minutes.minutes} onChange={(minutes) => mn({ minutes })} />
-        <Text label="Frase de destaque" area value={d.minutes.percentile} onChange={(percentile) => mn({ percentile })} />
+        <Text label="Frase extra (opcional)" area value={d.minutes.note} onChange={(note) => mn({ note })} />
         <div className="two">
-          <Text label="Dia mais intenso" value={d.minutes.peakDay} onChange={(peakDay) => mn({ peakDay })} />
+          <Text label="Dia mais intenso (opcional)" value={d.minutes.peakDay} onChange={(peakDay) => mn({ peakDay })} />
           <Num label="Minutos nesse dia" value={d.minutes.peakMinutes} onChange={(peakMinutes) => mn({ peakMinutes })} />
         </div>
+      </Section>
+
+      <Section id="age" title={SLIDE_LABELS.age} d={d} update={update}>
+        <Text label="Título" value={d.age.headline} onChange={(headline) => ag({ headline })} />
+        <div className="two">
+          <Num label="Idade musical" value={d.age.age} onChange={(age) => ag({ age })} />
+          <Num label="Ano passado" value={d.age.lastYear} onChange={(lastYear) => ag({ lastYear })} />
+        </div>
+        <p className="hint">A frase “São X anos a mais que no ano passado” é calculada sozinha.</p>
+        <Text label="Frase extra (opcional)" area value={d.age.note} onChange={(note) => ag({ note })} />
       </Section>
 
       <Section id="genres" title={SLIDE_LABELS.genres} d={d} update={update}>
@@ -269,7 +258,27 @@ export function Editor({ d, update }: { d: Data; update: Update }) {
             </div>
           </div>
         ))}
-        <Text label="Rodapé" value={d.genres.note} onChange={(note) => gn({ note })} />
+        <Text label="Frase extra (opcional)" value={d.genres.note} onChange={(note) => gn({ note })} />
+      </Section>
+
+      <Section id="status" title={SLIDE_LABELS.status} d={d} update={update}>
+        <Text label="Título" value={d.status.headline} onChange={(headline) => st({ headline })} />
+        <div className="presets">
+          {STATUS_PRESETS.map((s) => (
+            <button key={s.title} type="button" className={`chip-btn ${d.status.title === s.title ? 'on' : ''}`} onClick={() => st(s)}>
+              {s.title}
+            </button>
+          ))}
+        </div>
+        <Text label="Status" value={d.status.title} onChange={(title) => st({ title })} />
+        <Num label="Estilos musicais ouvidos" value={d.status.styles} onChange={(styles) => st({ styles })} />
+        <Text label="Descrição" area value={d.status.description} onChange={(description) => st({ description })} hint="Use {estilos} para inserir o número em destaque." />
+      </Section>
+
+      <Section id="topSong" title={SLIDE_LABELS.topSong} d={d} update={update}>
+        <p className="hint">Usa a música nº 1 da lista de “Músicas mais ouvidas” (nome, capa e reproduções).</p>
+        <Text label="Título" value={d.topSong.headline} onChange={(headline) => t1({ headline })} />
+        <Text label="Frase extra (opcional)" area value={d.topSong.note} onChange={(note) => t1({ note })} />
       </Section>
 
       <Section id="topSongs" title={SLIDE_LABELS.topSongs} d={d} update={update}>
@@ -279,16 +288,21 @@ export function Editor({ d, update }: { d: Data; update: Update }) {
             key={i}
             index={i}
             track={s}
+            playsLabel="Reproduções"
             onPatch={songAt(i)}
             onMove={(dir) => update((x) => ({ ...x, topSongs: { ...x.topSongs, items: move(x.topSongs.items, i, dir) } }))}
           />
         ))}
       </Section>
 
-      <Section id="topSong" title={SLIDE_LABELS.topSong} d={d} update={update}>
-        <p className="hint">Usa a música nº 1 da lista acima.</p>
-        <Text label="Título" value={d.topSong.headline} onChange={(headline) => t1({ headline })} />
-        <Text label="Frase" area value={d.topSong.note} onChange={(note) => t1({ note })} />
+      <Section id="topArtist" title={SLIDE_LABELS.topArtist} d={d} update={update}>
+        <p className="hint">Usa o artista nº 1 da lista de “Top 5 artistas” (nome, foto, top fã % e fã global #).</p>
+        <Text label="Título" value={d.topArtist.headline} onChange={(headline) => a1({ headline })} />
+        <Text label="Texto da lateral" value={d.topArtist.spine} onChange={(spine) => a1({ spine })} hint="Use {n} para a posição do artista." />
+        <label className="check">
+          <input type="checkbox" checked={d.topArtist.grayscale} onChange={(e) => a1({ grayscale: e.target.checked })} />
+          Fotos em preto e branco
+        </label>
       </Section>
 
       <Section id="topArtists" title={SLIDE_LABELS.topArtists} d={d} update={update}>
@@ -304,69 +318,9 @@ export function Editor({ d, update }: { d: Data; update: Update }) {
         ))}
       </Section>
 
-      <Section id="topArtist" title={SLIDE_LABELS.topArtist} d={d} update={update}>
-        <p className="hint">Usa o artista nº 1 da lista acima.</p>
-        <Text label="Título" value={d.topArtist.headline} onChange={(headline) => a1({ headline })} />
-        <div className="two">
-          <Text label="Top fan %" value={d.topArtist.fanPercent} onChange={(fanPercent) => a1({ fanPercent })} />
-          <Num label="Global fan #" value={d.topArtist.globalRank} onChange={(globalRank) => a1({ globalRank })} />
-        </div>
-        <label className="check">
-          <input type="checkbox" checked={d.topArtist.tied} onChange={(e) => a1({ tied: e.target.checked })} />
-          Mostrar selo “Tied”
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={d.topArtist.grayscale} onChange={(e) => a1({ grayscale: e.target.checked })} />
-          Foto em preto e branco
-        </label>
-        <div className="two">
-          <Text label="Texto da lateral" value={d.topArtist.spine} onChange={(spine) => a1({ spine })} />
-          <Text label="Nº do card" value={d.topArtist.serial} onChange={(serial) => a1({ serial })} />
-        </div>
-      </Section>
-
-      <Section id="album" title={SLIDE_LABELS.album} d={d} update={update}>
-        <Text label="Título" value={d.album.headline} onChange={(headline) => al({ headline })} />
-        <AlbumRow album={d.album} onPatch={al} />
-        <Text label="Frase" area value={d.album.note} onChange={(note) => al({ note })} />
-      </Section>
-
-      <Section id="age" title={SLIDE_LABELS.age} d={d} update={update}>
-        <Text label="Título" value={d.age.headline} onChange={(headline) => ag({ headline })} />
-        <div className="two">
-          <Num label="Idade musical" value={d.age.age} onChange={(age) => ag({ age })} />
-          <Num label="Ano passado" value={d.age.lastYear} onChange={(lastYear) => ag({ lastYear })} />
-        </div>
-        <Text label="Frase" area value={d.age.note} onChange={(note) => ag({ note })} />
-      </Section>
-
-      <Section id="status" title={SLIDE_LABELS.status} d={d} update={update}>
-        <Text label="Título" value={d.status.headline} onChange={(headline) => st({ headline })} />
-        <div className="presets">
-          {STATUS_PRESETS.map((s) => (
-            <button key={s.title} type="button" className={`chip-btn ${d.status.title === s.title ? 'on' : ''}`} onClick={() => st(s)}>
-              {s.title}
-            </button>
-          ))}
-        </div>
-        <Text label="Status" value={d.status.title} onChange={(title) => st({ title })} />
-        <Text label="Descrição" area value={d.status.description} onChange={(description) => st({ description })} />
-      </Section>
-
-      <Section id="twin" title={SLIDE_LABELS.twin} d={d} update={update}>
-        <Text label="Título" value={d.twin.headline} onChange={(headline) => tw({ headline })} />
-        <div className="two">
-          <Text label="Cidade" value={d.twin.city} onChange={(city) => tw({ city })} />
-          <Text label="País" value={d.twin.country} onChange={(country) => tw({ country })} />
-        </div>
-        <Text label="Frase" area value={d.twin.note} onChange={(note) => tw({ note })} />
-        <span className="field-label">Música de presente</span>
-        <TrackRow track={d.twin.gift} showPlays={false} onPatch={gift} />
-      </Section>
-
       <Section id="summary" title={SLIDE_LABELS.summary} d={d} update={update}>
         <Text label="Título" value={d.summary.headline} onChange={(headline) => sm({ headline })} />
-        <p className="hint">O resumo junta tudo que você preencheu nos outros slides.</p>
+        <p className="hint">O resumo junta artistas, músicas, minutos e gênero favorito dos outros slides.</p>
       </Section>
     </div>
   );

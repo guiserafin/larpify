@@ -1,6 +1,6 @@
-import { forwardRef, type CSSProperties, type ReactNode } from 'react';
-import type { Data, SlideId } from '../types';
-import { Blob, Contours, Cover, Mark, mulberry32, themeById, type Theme } from '../art';
+import { forwardRef, useId, type CSSProperties, type ReactNode } from 'react';
+import type { Artist, Data, SlideId } from '../types';
+import { Blob, Contours, Cover, Mark, hash, mulberry32, themeById, type Theme } from '../art';
 import { fill, fmt } from '../defaults';
 
 interface FrameProps {
@@ -14,6 +14,7 @@ interface FrameProps {
   bare?: boolean;
 }
 
+/** 360×640 card shell: background art, content area and the Larpify footer. */
 const Frame = forwardRef<HTMLDivElement, FrameProps>(function Frame({ d, t, idx, accent, children, blob, className = '', bare = false }, ref) {
   const a = t.accents[accent % 4];
   const b = t.accents[(accent + 1) % 4];
@@ -29,43 +30,30 @@ const Frame = forwardRef<HTMLDivElement, FrameProps>(function Frame({ d, t, idx,
     '--e': t.accents[(accent + 3) % 4],
   } as CSSProperties;
   const seed = d.seed * 31 + idx;
+  const footer = d.profile.footer.trim();
   return (
     <div ref={ref} className={`card ${className}`} style={style}>
       {!bare && <Contours seed={seed} color={a} />}
       {blob && <Blob seed={seed} colors={[a, b]} cx={blob.cx} cy={blob.cy} r={blob.r} blur={blob.blur} opacity={blob.opacity} />}
-      {!bare && (
-        <div className="card-top">
-          <span className="brand">
-            <Mark color={a} /> Larpify
-          </span>
-          <span className="year">{d.profile.year}</span>
+      {bare ? children : <div className="card-body">{children}</div>}
+      {footer && (
+        <div className="card-foot">
+          <Mark color={a} size={12} />
+          <span>{footer}</span>
         </div>
       )}
-      {bare ? children : <div className="card-body">{children}</div>}
     </div>
   );
 });
 
 type SlideProps = { d: Data; idx: number };
 
-function Intro({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
-  const t = themeById(d.theme);
-  return (
-    <Frame ref={ref} d={d} t={t} idx={idx} accent={0} blob={{ cx: 180, cy: 250, r: 120 }} className="s-intro">
-      <div className="intro-avatar">
-        <Cover src={d.profile.avatar} label={d.profile.name} theme={t} round />
-      </div>
-      <h1 className="display xl">{fill(d.intro.headline, d)}</h1>
-      <p className="lead">{fill(d.intro.sub, d)}</p>
-    </Frame>
-  );
-}
-
+/* 1 ─ first track of the year */
 function IntroTrack({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
   const t = themeById(d.theme);
   const tr = d.introTrack.track;
   return (
-    <Frame ref={ref} d={d} t={t} idx={idx} accent={1} blob={{ cx: 300, cy: 130, r: 110, opacity: 0.9 }} className="s-introtrack">
+    <Frame ref={ref} d={d} t={t} idx={idx} accent={1} blob={{ cx: 335, cy: 560, r: 95, opacity: 0.9 }} className="s-introtrack center-body">
       <p className="eyebrow">{fill(d.introTrack.headline, d)}</p>
       <div className="vinyl-wrap">
         <div className="vinyl" />
@@ -73,34 +61,53 @@ function IntroTrack({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
       </div>
       <h2 className="display lg">{tr.title}</h2>
       <p className="lead">{tr.artist}</p>
-      <span className="chip">{d.introTrack.date}</span>
+      {d.introTrack.date && <span className="chip">{d.introTrack.date}</span>}
     </Frame>
   );
 }
 
+/* 2 ─ minutes */
 function Minutes({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
   const t = themeById(d.theme);
   const m = d.minutes;
   return (
-    <Frame ref={ref} d={d} t={t} idx={idx} accent={2} blob={{ cx: 340, cy: 170, r: 90, opacity: 0.9 }} className="s-minutes">
+    <Frame ref={ref} d={d} t={t} idx={idx} accent={2} blob={{ cx: 335, cy: 545, r: 95, opacity: 0.9 }} className="s-minutes center-body">
       <p className="eyebrow">{fill(m.headline, d)}</p>
       <div className="mega">{fmt(m.minutes)}</div>
-      <p className="mega-unit">minutos ouvindo música</p>
-      <p className="lead">{fill(m.percentile, d)}</p>
-      <div className="stat-box">
-        <span className="muted">Seu dia mais intenso</span>
-        <strong>{m.peakDay}</strong>
-        <span className="accent">{fmt(m.peakMinutes)} minutos</span>
-      </div>
+      {m.note && <p className="lead">{fill(m.note, d)}</p>}
+      {m.peakDay && (
+        <div className="stat-box">
+          <span className="muted">Seu dia mais intenso</span>
+          <strong>{m.peakDay}</strong>
+          {m.peakMinutes > 0 && <span className="accent">{fmt(m.peakMinutes)} minutos</span>}
+        </div>
+      )}
     </Frame>
   );
 }
 
+/* 3 ─ listening age */
+function Age({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
+  const t = themeById(d.theme);
+  const diff = d.age.age - d.age.lastYear;
+  const abs = Math.abs(diff);
+  const line = diff === 0 ? 'Igual ao ano passado.' : `São ${abs} ${abs === 1 ? 'ano' : 'anos'} a ${diff > 0 ? 'mais' : 'menos'} que no ano passado.`;
+  return (
+    <Frame ref={ref} d={d} t={t} idx={idx} accent={1} blob={{ cx: 320, cy: 90, r: 80, opacity: 0.9 }} className="s-age center-body">
+      <p className="eyebrow">{fill(d.age.headline, d)}</p>
+      <div className="age-num">{d.age.age}</div>
+      <p className="lead strong">{line}</p>
+      {d.age.note && <p className="small">{fill(d.age.note, d)}</p>}
+    </Frame>
+  );
+}
+
+/* 4 ─ genres */
 function Genres({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
   const t = themeById(d.theme);
   return (
     <Frame ref={ref} d={d} t={t} idx={idx} accent={3} className="s-genres">
-      <p className="eyebrow">{fill(d.genres.headline, d)}</p>
+      <p className="eyebrow center">{fill(d.genres.headline, d)}</p>
       <ol className="genre-stack">
         {d.genres.items.slice(0, 5).map((g, i) => (
           <li key={i} style={{ background: t.accents[(i + 3) % 4], color: t.bg, width: `${100 - i * 9}%` }}>
@@ -109,15 +116,68 @@ function Genres({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
           </li>
         ))}
       </ol>
-      <p className="lead">{fill(d.genres.note, d)}</p>
+      {d.genres.note && <p className="lead">{fill(d.genres.note, d)}</p>}
     </Frame>
   );
 }
 
+/* 5 ─ status */
+function Rich({ text, d }: { text: string; d: Data }) {
+  const parts = fill(text, d).split(/\{estilos\}/i);
+  return (
+    <>
+      {parts.map((p, i) => (
+        <span key={i}>
+          {p}
+          {i < parts.length - 1 && <strong>{d.status.styles}</strong>}
+        </span>
+      ))}
+    </>
+  );
+}
+
+function Status({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
+  const t = themeById(d.theme);
+  return (
+    <Frame ref={ref} d={d} t={t} idx={idx} accent={2} blob={{ cx: 180, cy: 300, r: 140, blur: 18, opacity: 0.4 }} className="s-status center-body">
+      <p className="eyebrow">{fill(d.status.headline, d)}</p>
+      <h2 className="display xl">{d.status.title}</h2>
+      <div className="orb">
+        <Mark size={54} color="var(--bg)" />
+      </div>
+      <p className="lead">
+        <Rich text={d.status.description} d={d} />
+      </p>
+    </Frame>
+  );
+}
+
+/* 6 ─ top song */
+function TopSong({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
+  const t = themeById(d.theme);
+  const s = d.topSongs.items[0];
+  return (
+    <Frame ref={ref} d={d} t={t} idx={idx} accent={1} blob={{ cx: 180, cy: 165, r: 122, blur: 6, opacity: 0.85 }} className="s-hero center-body">
+      {s && (
+        <>
+          <Cover src={s.cover} label={s.title} theme={t} className="hero-cover" />
+          <p className="eyebrow">{fill(d.topSong.headline, d)}</p>
+          <h2 className="display lg">{s.title}</h2>
+          <p className="lead clamp">{s.artist}</p>
+          <p className="small label">Total de reproduções</p>
+          <div className="big-stat">{fmt(s.plays)}</div>
+          {d.topSong.note && <p className="small">{fill(d.topSong.note, d)}</p>}
+        </>
+      )}
+    </Frame>
+  );
+}
+
+/* 7 ─ top songs */
 function TopSongs({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
   const t = themeById(d.theme);
   return (
-    <Frame ref={ref} d={d} t={t} idx={idx} accent={0} blob={{ cx: 330, cy: 90, r: 90, opacity: 0.85 }} className="s-list">
+    <Frame ref={ref} d={d} t={t} idx={idx} accent={0} blob={{ cx: 345, cy: 600, r: 80, opacity: 0.8 }} className="s-list">
       <h2 className="display md">{fill(d.topSongs.headline, d)}</h2>
       <ol className="rank-list">
         {d.topSongs.items.slice(0, 5).map((s, i) => (
@@ -135,61 +195,12 @@ function TopSongs({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
   );
 }
 
-function TopSong({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
-  const t = themeById(d.theme);
-  const s = d.topSongs.items[0];
-  if (!s) return <Frame ref={ref} d={d} t={t} idx={idx} accent={1}>{null}</Frame>;
-  return (
-    <Frame ref={ref} d={d} t={t} idx={idx} accent={1} blob={{ cx: 180, cy: 240, r: 150, blur: 8, opacity: 0.85 }} className="s-hero">
-      <p className="eyebrow">{fill(d.topSong.headline, d)}</p>
-      <Cover src={s.cover} label={s.title} theme={t} className="hero-cover" />
-      <h2 className="display lg">{s.title}</h2>
-      <p className="lead">{s.artist}</p>
-      <div className="pill-stat">
-        <strong>{fmt(s.plays)}</strong> plays
-      </div>
-      <p className="small">{fill(d.topSong.note, d)}</p>
-    </Frame>
-  );
-}
-
-function TopArtists({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
-  const t = themeById(d.theme);
-  const [first, ...rest] = d.topArtists.items.slice(0, 5);
-  return (
-    <Frame ref={ref} d={d} t={t} idx={idx} accent={2} className="s-artists">
-      <h2 className="display md">{fill(d.topArtists.headline, d)}</h2>
-      {first && (
-        <div className="artist-first">
-          <Cover src={first.image} label={first.name} theme={t} round />
-          <div>
-            <span className="rank">1</span>
-            <strong>{first.name}</strong>
-          </div>
-        </div>
-      )}
-      <ol className="rank-list compact" start={2}>
-        {rest.map((a, i) => (
-          <li key={i}>
-            <span className="rank">{i + 2}</span>
-            <Cover src={a.image} label={a.name} theme={t} round />
-            <div className="meta">
-              <strong>{a.name}</strong>
-              <span>{fmt(a.minutes)} min</span>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </Frame>
-  );
-}
-
+/* collectible artist card — used big (slide 8) and small (slide 9) */
 function Sparkles({ seed, n = 70 }: { seed: number; n?: number }) {
   const rand = mulberry32(seed);
   return (
     <svg className="tc-sparkles" viewBox="0 0 264 400" aria-hidden>
       {Array.from({ length: n }, (_, i) => {
-        // denser around the lower edge of the photo, fading downwards
         const x = rand() * 264;
         const y = 120 + Math.pow(rand(), 1.6) * 200;
         const r = 0.6 + rand() * (i % 9 === 0 ? 3.2 : 1.4);
@@ -204,152 +215,115 @@ function Sparkles({ seed, n = 70 }: { seed: number; n?: number }) {
   );
 }
 
+function CollectCard({ d, t, a, n, accent }: { d: Data; t: Theme; a: Artist; n: number; accent: number }) {
+  const gid = useId().replace(/:/g, '');
+  const style = {
+    '--a': t.accents[accent % 4],
+    '--b': t.accents[(accent + 1) % 4],
+    '--c': t.accents[(accent + 2) % 4],
+    '--e': t.accents[(accent + 3) % 4],
+  } as CSSProperties;
+  const serial = 100 + (hash(a.name || '?') % 900);
+  const spine = fill(d.topArtist.spine, d).replace(/\{n\}/g, String(n));
+  return (
+    <div className="tc" style={style}>
+      <svg className="tc-grain" aria-hidden>
+        <filter id={`grain${gid}`}>
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" />
+          <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0" />
+        </filter>
+        <rect width="100%" height="100%" filter={`url(#grain${gid})`} />
+      </svg>
+      <div className="tc-main">
+        <div className="tc-photo">
+          <Cover src={a.image} label={a.name || '?'} theme={t} round className={d.topArtist.grayscale ? 'bw' : ''} />
+        </div>
+        <Sparkles seed={d.seed * 17 + n} />
+        <strong className="tc-name">{a.name || 'Artista'}</strong>
+        <div className="tc-rule" />
+        <div className="tc-stats">
+          <div>
+            <span className="tc-label">Top fã %</span>
+            <span className="tc-value">{a.fanPercent}</span>
+          </div>
+          <div>
+            <span className="tc-label">Fã global #</span>
+            <span className="tc-value">{fmt(a.fanRank)}</span>
+            {a.tied && <span className="tc-tied">Empate</span>}
+          </div>
+        </div>
+      </div>
+      <div className="tc-spine">
+        <span className="tc-brand">
+          <Mark size={13} color="currentColor" /> Larpify {d.profile.year}
+        </span>
+        <span className="tc-spine-txt">{spine}</span>
+        <span className="tc-serial">{serial}</span>
+      </div>
+    </div>
+  );
+}
+
+/* 8 ─ top artist */
 function TopArtist({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
   const t = themeById(d.theme);
   const a = d.topArtists.items[0];
-  const ta = d.topArtist;
   return (
     <Frame ref={ref} d={d} t={t} idx={idx} accent={2} bare className="s-tcard">
       <div className="tc-glow" />
-      <h2 className="tc-title">{fill(ta.headline, d)}</h2>
-      <div className="tc">
-        <svg className="tc-grain" aria-hidden>
-          <filter id={`grain${idx}`}>
-            <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" />
-            <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0" />
-          </filter>
-          <rect width="100%" height="100%" filter={`url(#grain${idx})`} />
-        </svg>
-        <div className="tc-main">
-          <div className="tc-photo">
-            <Cover src={a?.image ?? null} label={a?.name ?? '?'} theme={t} round className={ta.grayscale ? 'bw' : ''} />
-          </div>
-          <Sparkles seed={d.seed * 17 + idx} />
-          <strong className="tc-name">{a?.name ?? 'Artista'}</strong>
-          <div className="tc-rule" />
-          <div className="tc-stats">
-            <div>
-              <span className="tc-label">Top fan %</span>
-              <span className="tc-value">{ta.fanPercent}</span>
-            </div>
-            <div>
-              <span className="tc-label">Global fan #</span>
-              <span className="tc-value">{new Intl.NumberFormat('en-US').format(Math.round(ta.globalRank || 0))}</span>
-              {ta.tied && <span className="tc-tied">Tied</span>}
-            </div>
-          </div>
-        </div>
-        <div className="tc-spine">
-          <span className="tc-brand">
-            <Mark size={13} color="currentColor" /> Larpify {d.profile.year}
-          </span>
-          <span className="tc-spine-txt">{fill(ta.spine, d)}</span>
-          <span className="tc-serial">{ta.serial}</span>
-        </div>
-      </div>
-      <div className="tc-foot">
-        <span className="tc-badge">
-          <Mark size={18} color="var(--bg)" />
-        </span>
-        <span>larpify</span>
-      </div>
+      <h2 className="tc-title">{fill(d.topArtist.headline, d)}</h2>
+      <div className="tc-slot">{a && <CollectCard d={d} t={t} a={a} n={1} accent={2} />}</div>
     </Frame>
   );
 }
 
-function Album({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
+/* 9 ─ top artists: collage of cards + numbered list */
+const COLLAGE: { left: number; top: number; s: number; rot: number }[] = [
+  { left: 8, top: 0, s: 0.44, rot: -2.5 },
+  { left: 165, top: 12, s: 0.44, rot: 2 },
+  { left: 0, top: 200, s: 0.33, rot: -2 },
+  { left: 104, top: 206, s: 0.33, rot: 1.5 },
+  { left: 208, top: 198, s: 0.33, rot: -1 },
+];
+
+function TopArtists({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
   const t = themeById(d.theme);
-  const al = d.album;
-  const others = d.topSongs.items.slice(1, 4);
+  const items = d.topArtists.items.slice(0, 5);
   return (
-    <Frame ref={ref} d={d} t={t} idx={idx} accent={0} className="s-album">
-      <p className="eyebrow">{fill(al.headline, d)}</p>
-      <div className="crate">
-        {others.map((s, i) => (
-          <Cover key={i} src={s.cover} label={s.title} theme={t} className={`crate-back b${i}`} />
+    <Frame ref={ref} d={d} t={t} idx={idx} accent={0} className="s-artists">
+      <h2 className="display md center">{fill(d.topArtists.headline, d)}</h2>
+      <div className="collage">
+        {items.map((a, i) => {
+          const p = COLLAGE[i];
+          return (
+            <div key={i} className="collage-item" style={{ left: p.left, top: p.top, width: 316 * p.s, height: 422 * p.s, transform: `rotate(${p.rot}deg)`, zIndex: i === 1 ? 1 : 2 }}>
+              <div style={{ transform: `scale(${p.s})`, transformOrigin: 'top left', width: 316, height: 422 }}>
+                <CollectCard d={d} t={t} a={a} n={i + 1} accent={[2, 3, 0, 1, 2][i]} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <ol className="mini-rank">
+        {items.map((a, i) => (
+          <li key={i}>
+            <span>{i + 1}</span>
+            <strong>{a.name}</strong>
+          </li>
         ))}
-        <Cover src={al.cover} label={al.title} theme={t} className="crate-front" />
-      </div>
-      <h2 className="display lg">{al.title}</h2>
-      <p className="lead">{al.artist}</p>
-      <div className="pill-stat">
-        <strong>{fmt(al.plays)}</strong> faixas tocadas
-      </div>
-      <p className="small">{fill(al.note, d)}</p>
+      </ol>
     </Frame>
   );
 }
 
-function Age({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
-  const t = themeById(d.theme);
-  const diff = d.age.age - d.age.lastYear;
-  return (
-    <Frame ref={ref} d={d} t={t} idx={idx} accent={1} blob={{ cx: 180, cy: 300, r: 118 }} className="s-age">
-      <p className="eyebrow">{fill(d.age.headline, d)}</p>
-      <div className="age-num">{d.age.age}</div>
-      <div className="age-compare">
-        <span>
-          Ano passado <strong>{d.age.lastYear}</strong>
-        </span>
-        <span className="delta">
-          {diff === 0 ? '=' : diff > 0 ? `+${diff}` : diff} {Math.abs(diff) === 1 ? 'ano' : 'anos'}
-        </span>
-      </div>
-      <p className="lead">{fill(d.age.note, d)}</p>
-    </Frame>
-  );
-}
-
-function Status({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
-  const t = themeById(d.theme);
-  return (
-    <Frame ref={ref} d={d} t={t} idx={idx} accent={2} blob={{ cx: 180, cy: 330, r: 170, blur: 14, opacity: 0.7 }} className="s-status">
-      <p className="eyebrow">{fill(d.status.headline, d)}</p>
-      <div className="badge">
-        <Mark size={28} color="var(--bg)" />
-      </div>
-      <h2 className="display xl">{d.status.title}</h2>
-      <p className="lead">{fill(d.status.description, d)}</p>
-    </Frame>
-  );
-}
-
-function Twin({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
-  const t = themeById(d.theme);
-  const g = d.twin.gift;
-  return (
-    <Frame ref={ref} d={d} t={t} idx={idx} accent={3} className="s-twin">
-      <p className="eyebrow">{fill(d.twin.headline, d)}</p>
-      <div className="pin-wrap">
-        <div className="pulse" />
-        <div className="pin" />
-      </div>
-      <h2 className="display xl">{d.twin.city}</h2>
-      <p className="country">{d.twin.country}</p>
-      <p className="small">{fill(d.twin.note, d)}</p>
-      <div className="gift">
-        <Cover src={g.cover} label={g.title} theme={t} />
-        <div className="meta">
-          <strong>{g.title}</strong>
-          <span>{g.artist}</span>
-        </div>
-      </div>
-    </Frame>
-  );
-}
-
+/* 10 ─ summary */
 function Summary({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
   const t = themeById(d.theme);
-  const hero = d.topArtists.items[0];
+  const top = d.topArtists.items[0];
   return (
-    <Frame ref={ref} d={d} t={t} idx={idx} accent={0} className="s-summary">
-      <div className="sum-hero">
-        <Cover src={d.profile.avatar ?? hero?.image ?? null} label={d.profile.name} theme={t} />
-        <div>
-          <span className="muted">{fill(d.summary.headline, d)}</span>
-          <strong className="sum-name">{d.profile.name}</strong>
-        </div>
-      </div>
+    <Frame ref={ref} d={d} t={t} idx={idx} accent={0} blob={{ cx: 335, cy: 575, r: 70, opacity: 0.85 }} className="s-summary">
+      <p className="eyebrow center">{fill(d.summary.headline, d)}</p>
+      <Cover src={top?.image ?? null} label={top?.name ?? d.profile.name} theme={t} className="sum-photo" />
       <div className="sum-cols">
         <div>
           <span className="sum-label">Top artistas</span>
@@ -374,24 +348,13 @@ function Summary({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
       </div>
       <div className="sum-grid">
         <div>
-          <span className="sum-label">Minutos</span>
+          <span className="sum-label">Minutos ouvidos</span>
           <strong>{fmt(d.minutes.minutes)}</strong>
         </div>
         <div>
-          <span className="sum-label">Top gênero</span>
+          <span className="sum-label">Gênero favorito</span>
           <strong>{d.genres.items[0]}</strong>
         </div>
-        <div>
-          <span className="sum-label">Status</span>
-          <strong>{d.status.title}</strong>
-        </div>
-        <div>
-          <span className="sum-label">Idade musical</span>
-          <strong>{d.age.age}</strong>
-        </div>
-      </div>
-      <div className="sum-foot">
-        <Mark color="var(--a)" size={12} /> larpify
       </div>
     </Frame>
   );
@@ -400,17 +363,14 @@ function Summary({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
 const wrap = (f: (p: SlideProps, r: React.Ref<HTMLDivElement>) => JSX.Element) => forwardRef<HTMLDivElement, SlideProps>(f);
 
 export const SLIDES: Record<SlideId, React.ForwardRefExoticComponent<SlideProps & React.RefAttributes<HTMLDivElement>>> = {
-  intro: wrap(Intro),
   introTrack: wrap(IntroTrack),
   minutes: wrap(Minutes),
-  genres: wrap(Genres),
-  topSongs: wrap(TopSongs),
-  topSong: wrap(TopSong),
-  topArtists: wrap(TopArtists),
-  topArtist: wrap(TopArtist),
-  album: wrap(Album),
   age: wrap(Age),
+  genres: wrap(Genres),
   status: wrap(Status),
-  twin: wrap(Twin),
+  topSong: wrap(TopSong),
+  topSongs: wrap(TopSongs),
+  topArtist: wrap(TopArtist),
+  topArtists: wrap(TopArtists),
   summary: wrap(Summary),
 };

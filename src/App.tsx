@@ -22,6 +22,9 @@ function load(): Data {
       const sv = (saved as Record<string, unknown>)[k];
       if (v && typeof v === 'object' && !Array.isArray(v) && sv && typeof sv === 'object') out[k] = { ...v, ...sv };
     }
+    // artists saved before fan stats existed get default values
+    const ta = out.topArtists as Data['topArtists'];
+    ta.items = ta.items.map((a, i) => ({ ...DEFAULT_DATA.topArtists.items[i % DEFAULT_DATA.topArtists.items.length], ...a, name: a.name, image: a.image }));
     return out as unknown as Data;
   } catch {
     return DEFAULT_DATA;
