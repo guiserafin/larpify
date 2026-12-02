@@ -273,3 +273,9 @@ input, textarea { font: inherit; }
 .sum-grid > div:nth-child(even) li { padding-right: 0; }
 .sum-grid li span { display: inline-block; width: 13.33px; }
 .sum-grid strong { margin-top: 5.7px; font-family: var(--cond); font-stretch: 86%; font-weight: 700; font-size: 23px; line-height: 26px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; }
+
+/* per-slide actions: Instagram story share + PNG download */
+.tile-actions { display: inline-flex; align-items: center; gap: 14px; }
+.link.ig { display: inline-flex; align-items: center; gap: 5px; color: #ff8fb1; }
+.link-busy { color: var(--dim); font-size: 13px; }
+.notice { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 90; width: min(420px, calc(100% - 32px)); padding: 12px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font-size: 14px; line-height: 1.4; box-shadow: 0 20px 50px -15px rgba(0,0,0,.8); animation: coffee-fade .2s ease-out; cursor: pointer; }

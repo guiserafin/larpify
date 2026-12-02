@@ -35,3 +35,23 @@ export async function shareOrDownload(blob: Blob, name: string, title = 'Larpify
   }
   download(blob, name);
 }
+
+type ShareNav = Navigator & { canShare?: (d: ShareData) => boolean };
+
+/**
+ * Opens the phone's share sheet with only the image, which is what makes Instagram
+ * offer "Stories" there (adding text can make it share as a message instead).
+ * Returns 'unsupported' where files can't be shared (most desktop browsers).
+ */
+export async function shareImage(blob: Blob, name: string): Promise<'shared' | 'cancelled' | 'unsupported'> {
+  const file = new File([blob], name, { type: 'image/png' });
+  const nav = navigator as ShareNav;
+  if (!nav.canShare?.({ files: [file] })) return 'unsupported';
+  try {
+    await nav.share({ files: [file] });
+    return 'shared';
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') return 'cancelled';
+    return 'unsupported';
+  }
+}

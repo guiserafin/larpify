@@ -5,7 +5,7 @@ import { I18n, LANGS, STRINGS, detectLang, saveLang, useI18n, type Lang } from '
 import { SLIDE_IDS, type Data, type SlideId } from './types';
 import { SLIDES } from './components/Slides';
 import { Editor } from './components/Editor';
-import { cardToBlob, download, shareOrDownload } from './exporter';
+import { cardToBlob, download, shareImage, shareOrDownload } from './exporter';
 import { CARD_BG, INK, Mark } from './art';
 
 const KEY = 'larpify:v1';
@@ -113,6 +113,16 @@ function CoffeePopup({ reason, onClose }: { reason: CoffeeReason; onClose: () =>
         </button>
       </div>
     </div>
+  );
+}
+
+function InstagramIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4.2" />
+      <circle cx="17.3" cy="6.7" r="1.1" fill="currentColor" stroke="none" />
+    </svg>
   );
 }
 
@@ -262,6 +272,33 @@ export default function App() {
     }
   };
 
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const tm = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(tm);
+  }, [notice]);
+
+  const shareStory = async (id: SlideId, n: number) => {
+    const node = refs.current[id];
+    if (!node) return;
+    setBusy(id);
+    try {
+      const name = `larpify-${String(n + 1).padStart(2, '0')}-${id}.png`;
+      const blob = await cardToBlob(node);
+      const r = await shareImage(blob, name);
+      if (r === 'unsupported') {
+        download(blob, name);
+        setNotice(t.storyDesktop);
+      }
+      if (r !== 'cancelled') afterDownload();
+    } catch {
+      alert(t.exportFailed);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const saveAll = async () => {
     setBusy('all');
     try {
@@ -353,9 +390,19 @@ export default function App() {
                         <span>
                           {n + 1}. {t.slideLabels[id]}
                         </span>
-                        <button className="link" disabled={busy !== null} onClick={() => saveOne(id, n)}>
-                          {busy === id ? t.generatingShort : t.png}
-                        </button>
+                        {busy === id ? (
+                          <span className="link-busy">{t.generatingShort}</span>
+                        ) : (
+                          <span className="tile-actions">
+                            <button className="link ig" disabled={busy !== null} onClick={() => shareStory(id, n)} aria-label={t.storyAria} title={t.storyAria}>
+                              <InstagramIcon />
+                              {t.story}
+                            </button>
+                            <button className="link" disabled={busy !== null} onClick={() => saveOne(id, n)}>
+                              {t.png}
+                            </button>
+                          </span>
+                        )}
                       </figcaption>
                     </figure>
                   );
@@ -367,6 +414,11 @@ export default function App() {
         </main>
 
         {story !== null && <Story d={d} ids={ids} start={story} onClose={() => setStory(null)} onEnd={onStoryEnd} onSaved={afterDownload} />}
+        {notice && (
+          <div className="notice" role="status" onClick={() => setNotice(null)}>
+            {notice}
+          </div>
+        )}
         {coffee && <CoffeePopup reason={coffee} onClose={closeCoffee} />}
       </div>
     </I18n.Provider>
