@@ -1,8 +1,10 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { Artist, Data, Img, SlideId, Track } from '../types';
 import { SLIDE_LABELS, STATUS_PRESETS } from '../defaults';
 import { THEMES } from '../art';
-import { fileToDataUrl } from '../images';
+import { fileToDataUrl, remoteToDataUrl } from '../images';
+import { SearchInput } from './SearchInput';
+import type { Hit } from '../spotify';
 
 type Update = (fn: (d: Data) => Data) => void;
 
@@ -90,16 +92,37 @@ function move<T>(arr: T[], i: number, dir: -1 | 1): T[] {
   return out;
 }
 
-function TrackRow({ track, onChange, index, onMove, playsLabel = 'Plays', showPlays = true }: { track: Track; onChange: (t: Track) => void; index?: number; onMove?: (dir: -1 | 1) => void; playsLabel?: string; showPlays?: boolean }) {
+/** Fills names right away, then downloads the cover and patches it in. */
+function usePick<T>(onPatch: (p: Partial<T>) => void, toPatch: (h: Hit) => Partial<T>, imageKey: keyof T) {
+  const [busy, setBusy] = useState(false);
+  const pick = async (h: Hit) => {
+    onPatch(toPatch(h));
+    if (!h.image) return;
+    setBusy(true);
+    try {
+      onPatch({ [imageKey]: await remoteToDataUrl(h.image) } as Partial<T>);
+    } catch {
+      /* keep the placeholder cover */
+    } finally {
+      setBusy(false);
+    }
+  };
+  return [pick, busy] as const;
+}
+
+const firstArtist = (s: string) => s.split(' · ')[0];
+
+function TrackRow({ track, onPatch, index, onMove, playsLabel = 'Plays', showPlays = true }: { track: Track; onPatch: (p: Partial<Track>) => void; index?: number; onMove?: (dir: -1 | 1) => void; playsLabel?: string; showPlays?: boolean }) {
+  const [pick, busy] = usePick<Track>(onPatch, (h) => ({ title: h.name, artist: h.subtitle }), 'cover');
   return (
     <div className="row-item">
       {index !== undefined && <span className="row-num">{index + 1}</span>}
-      <ImagePick label="Capa" value={track.cover} onChange={(cover) => onChange({ ...track, cover })} />
+      <ImagePick label="Capa" value={track.cover} onChange={(cover) => onPatch({ cover })} />
       <div className="row-fields">
-        <input type="text" placeholder="Título" value={track.title} onChange={(e) => onChange({ ...track, title: e.target.value })} />
-        <input type="text" placeholder="Artista" value={track.artist} onChange={(e) => onChange({ ...track, artist: e.target.value })} />
+        <SearchInput type="track" placeholder="Título (busque no Spotify)" value={track.title} busy={busy} onChange={(title) => onPatch({ title })} onPick={pick} />
+        <input type="text" placeholder="Artista" value={track.artist} onChange={(e) => onPatch({ artist: e.target.value })} />
         {showPlays && (
-          <input type="number" placeholder={playsLabel} aria-label={playsLabel} value={track.plays} onChange={(e) => onChange({ ...track, plays: Number(e.target.value) })} />
+          <input type="number" placeholder={playsLabel} aria-label={playsLabel} value={track.plays} onChange={(e) => onPatch({ plays: Number(e.target.value) })} />
         )}
       </div>
       {onMove && (
@@ -112,14 +135,15 @@ function TrackRow({ track, onChange, index, onMove, playsLabel = 'Plays', showPl
   );
 }
 
-function ArtistRow({ artist, onChange, index, onMove }: { artist: Artist; onChange: (a: Artist) => void; index: number; onMove: (dir: -1 | 1) => void }) {
+function ArtistRow({ artist, onPatch, index, onMove }: { artist: Artist; onPatch: (p: Partial<Artist>) => void; index: number; onMove: (dir: -1 | 1) => void }) {
+  const [pick, busy] = usePick<Artist>(onPatch, (h) => ({ name: h.name }), 'image');
   return (
     <div className="row-item">
       <span className="row-num">{index + 1}</span>
-      <ImagePick label="Foto" round value={artist.image} onChange={(image) => onChange({ ...artist, image })} />
+      <ImagePick label="Foto" round value={artist.image} onChange={(image) => onPatch({ image })} />
       <div className="row-fields">
-        <input type="text" placeholder="Nome" value={artist.name} onChange={(e) => onChange({ ...artist, name: e.target.value })} />
-        <input type="number" placeholder="Minutos" aria-label="Minutos" value={artist.minutes} onChange={(e) => onChange({ ...artist, minutes: Number(e.target.value) })} />
+        <SearchInput type="artist" placeholder="Nome (busque no Spotify)" value={artist.name} busy={busy} onChange={(name) => onPatch({ name })} onPick={pick} />
+        <input type="number" placeholder="Minutos" aria-label="Minutos" value={artist.minutes} onChange={(e) => onPatch({ minutes: Number(e.target.value) })} />
       </div>
       <div className="row-move">
         <button type="button" onClick={() => onMove(-1)} aria-label="Subir">↑</button>
@@ -129,10 +153,35 @@ function ArtistRow({ artist, onChange, index, onMove }: { artist: Artist; onChan
   );
 }
 
+type AlbumData = Data['album'];
+
+function AlbumRow({ album, onPatch }: { album: AlbumData; onPatch: (p: Partial<AlbumData>) => void }) {
+  const [pick, busy] = usePick<AlbumData>(onPatch, (h) => ({ title: h.name, artist: firstArtist(h.subtitle) }), 'cover');
+  return (
+    <div className="row-item plain">
+      <ImagePick label="Capa" value={album.cover} onChange={(cover) => onPatch({ cover })} />
+      <div className="row-fields">
+        <SearchInput type="album" placeholder="Álbum (busque no Spotify)" value={album.title} busy={busy} onChange={(title) => onPatch({ title })} onPick={pick} />
+        <input type="text" placeholder="Artista" value={album.artist} onChange={(e) => onPatch({ artist: e.target.value })} />
+        <input type="number" placeholder="Faixas tocadas" aria-label="Faixas tocadas" value={album.plays} onChange={(e) => onPatch({ plays: Number(e.target.value) })} />
+      </div>
+    </div>
+  );
+}
+
 export function Editor({ d, update }: { d: Data; update: Update }) {
   // section patch helper
   const p = <K extends keyof Data>(k: K) => (patch: Partial<Data[K]>) =>
     update((x) => ({ ...x, [k]: { ...(x[k] as object), ...patch } }));
+
+  // functional updates so async patches (cover downloads) never overwrite newer edits
+  const songAt = (i: number) => (patch: Partial<Track>) =>
+    update((x) => ({ ...x, topSongs: { ...x.topSongs, items: x.topSongs.items.map((t, j) => (j === i ? { ...t, ...patch } : t)) } }));
+  const artistAt = (i: number) => (patch: Partial<Artist>) =>
+    update((x) => ({ ...x, topArtists: { ...x.topArtists, items: x.topArtists.items.map((t, j) => (j === i ? { ...t, ...patch } : t)) } }));
+  const introTrack = (patch: Partial<Track>) =>
+    update((x) => ({ ...x, introTrack: { ...x.introTrack, track: { ...x.introTrack.track, ...patch } } }));
+  const gift = (patch: Partial<Track>) => update((x) => ({ ...x, twin: { ...x.twin, gift: { ...x.twin.gift, ...patch } } }));
 
   const profile = p('profile');
   const intro = p('intro');
@@ -192,7 +241,7 @@ export function Editor({ d, update }: { d: Data; update: Update }) {
 
       <Section id="introTrack" title={SLIDE_LABELS.introTrack} d={d} update={update}>
         <Text label="Título" value={d.introTrack.headline} onChange={(headline) => it({ headline })} />
-        <TrackRow track={d.introTrack.track} showPlays={false} onChange={(track) => it({ track })} />
+        <TrackRow track={d.introTrack.track} showPlays={false} onPatch={introTrack} />
         <Text label="Quando" value={d.introTrack.date} onChange={(date) => it({ date })} />
       </Section>
 
@@ -230,8 +279,8 @@ export function Editor({ d, update }: { d: Data; update: Update }) {
             key={i}
             index={i}
             track={s}
-            onChange={(n) => ts({ items: d.topSongs.items.map((x, j) => (j === i ? n : x)) })}
-            onMove={(dir) => ts({ items: move(d.topSongs.items, i, dir) })}
+            onPatch={songAt(i)}
+            onMove={(dir) => update((x) => ({ ...x, topSongs: { ...x.topSongs, items: move(x.topSongs.items, i, dir) } }))}
           />
         ))}
       </Section>
@@ -249,8 +298,8 @@ export function Editor({ d, update }: { d: Data; update: Update }) {
             key={i}
             index={i}
             artist={a}
-            onChange={(n) => ta({ items: d.topArtists.items.map((x, j) => (j === i ? n : x)) })}
-            onMove={(dir) => ta({ items: move(d.topArtists.items, i, dir) })}
+            onPatch={artistAt(i)}
+            onMove={(dir) => update((x) => ({ ...x, topArtists: { ...x.topArtists, items: move(x.topArtists.items, i, dir) } }))}
           />
         ))}
       </Section>
@@ -264,14 +313,7 @@ export function Editor({ d, update }: { d: Data; update: Update }) {
 
       <Section id="album" title={SLIDE_LABELS.album} d={d} update={update}>
         <Text label="Título" value={d.album.headline} onChange={(headline) => al({ headline })} />
-        <div className="row-item plain">
-          <ImagePick label="Capa" value={d.album.cover} onChange={(cover) => al({ cover })} />
-          <div className="row-fields">
-            <input type="text" placeholder="Álbum" value={d.album.title} onChange={(e) => al({ title: e.target.value })} />
-            <input type="text" placeholder="Artista" value={d.album.artist} onChange={(e) => al({ artist: e.target.value })} />
-            <input type="number" placeholder="Faixas tocadas" aria-label="Faixas tocadas" value={d.album.plays} onChange={(e) => al({ plays: Number(e.target.value) })} />
-          </div>
-        </div>
+        <AlbumRow album={d.album} onPatch={al} />
         <Text label="Frase" area value={d.album.note} onChange={(note) => al({ note })} />
       </Section>
 
@@ -305,7 +347,7 @@ export function Editor({ d, update }: { d: Data; update: Update }) {
         </div>
         <Text label="Frase" area value={d.twin.note} onChange={(note) => tw({ note })} />
         <span className="field-label">Música de presente</span>
-        <TrackRow track={d.twin.gift} showPlays={false} onChange={(gift) => tw({ gift })} />
+        <TrackRow track={d.twin.gift} showPlays={false} onPatch={gift} />
       </Section>
 
       <Section id="summary" title={SLIDE_LABELS.summary} d={d} update={update}>

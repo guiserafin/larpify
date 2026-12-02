@@ -228,7 +228,7 @@ export default function App() {
           {saveWarn && <p className="warn">As imagens ficaram grandes demais pra salvar no navegador. Seus dados continuam aqui, mas podem se perder se você recarregar a página.</p>}
           <Editor d={d} update={update} />
           <p className="disclaimer">
-            Larpify é um projeto de fã para brincar. Não tem relação com nenhuma plataforma de streaming e os números são só o que você digitar.
+            Larpify é um projeto de fã para brincar, sem afiliação com nenhuma plataforma de streaming. Os números são só o que você digitar. Nomes e capas sugeridos na busca vêm da API do Spotify.
           </p>
         </aside>
         <section className="pane-view" ref={galleryRef}>
