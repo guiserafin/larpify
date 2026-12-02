@@ -30,8 +30,6 @@ export const SLIDE_IDS = [
 export type SlideId = (typeof SLIDE_IDS)[number];
 
 export interface Data {
-  theme: string;
-  seed: number;
   enabled: Record<SlideId, boolean>;
   profile: { name: string; year: number; footer: string };
   introTrack: { headline: string; date: string; track: Track };
@@ -41,7 +39,7 @@ export interface Data {
   status: { headline: string; title: string; description: string; styles: number };
   topSong: { headline: string; note: string };
   topSongs: { headline: string; items: Track[] };
-  topArtist: { headline: string; spine: string; grayscale: boolean };
+  topArtist: { headline: string; brand: string; spine: string; grayscale: boolean };
   topArtists: { headline: string; items: Artist[] };
-  summary: { headline: string };
+  summary: { artistsLabel: string; songsLabel: string };
 }

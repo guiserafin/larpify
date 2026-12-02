@@ -5,7 +5,7 @@ import { SLIDE_IDS, type Data, type SlideId } from './types';
 import { SLIDES } from './components/Slides';
 import { Editor } from './components/Editor';
 import { cardToBlob, download, shareOrDownload } from './exporter';
-import { Mark, themeById } from './art';
+import { CARD_BG, INK, Mark } from './art';
 
 const KEY = 'larpify:v1';
 const CARD_W = 360;
@@ -94,10 +94,9 @@ function Story({ d, ids, start, onClose }: { d: Data; ids: SlideId[]; start: num
 
   const id = ids[i];
   const Slide = SLIDES[id];
-  const t = themeById(d.theme);
 
   return (
-    <div className="story" style={{ background: t.bg }}>
+    <div className="story" style={{ background: CARD_BG }}>
       <div className="story-stage">
         <div className="story-bars">
           {ids.map((_, j) => (
@@ -200,13 +199,11 @@ export default function App() {
     }
   };
 
-  const t = themeById(d.theme);
-
   return (
     <div className="app" data-tab={tab}>
       <header className="topbar">
         <div className="logo">
-          <Mark color={t.accents[0]} size={20} />
+          <Mark color={INK.salmon} size={20} />
           <span>Larpify</span>
           <em>retrospectiva musical do jeito que você quiser</em>
         </div>

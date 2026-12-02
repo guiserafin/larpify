@@ -1,7 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import type { Artist, Data, Img, SlideId, Track } from '../types';
 import { SLIDE_LABELS, STATUS_PRESETS } from '../defaults';
-import { THEMES } from '../art';
 import { fileToDataUrl, remoteToDataUrl } from '../images';
 import { SearchInput } from './SearchInput';
 import type { Hit } from '../spotify';
@@ -186,35 +185,12 @@ export function Editor({ d, update }: { d: Data; update: Update }) {
 
   return (
     <div className="editor">
-      <Section title="Você e o visual" d={d} update={update} open>
+      <Section title="Você" d={d} update={update} open>
         <div className="two">
           <Text label="Seu nome" value={d.profile.name} onChange={(name) => profile({ name })} />
           <Num label="Ano" value={d.profile.year} onChange={(year) => profile({ year })} />
         </div>
         <Text label="Rodapé dos cards" value={d.profile.footer} onChange={(footer) => profile({ footer })} hint="Aparece embaixo de todos os cards. Deixe vazio para esconder." />
-        <div className="field">
-          <span>Paleta</span>
-          <div className="swatches">
-            {THEMES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={`swatch ${d.theme === t.id ? 'on' : ''}`}
-                onClick={() => update((x) => ({ ...x, theme: t.id }))}
-                style={{ background: t.bg }}
-                title={t.name}
-              >
-                {t.accents.map((c) => (
-                  <i key={c} style={{ background: c }} />
-                ))}
-                <b>{t.name}</b>
-              </button>
-            ))}
-          </div>
-        </div>
-        <button type="button" className="btn ghost" onClick={() => update((x) => ({ ...x, seed: Math.floor(Math.random() * 100000) }))}>
-          ↻ Gerar novas formas
-        </button>
         <p className="hint">Dica: use <code>{'{nome}'}</code> e <code>{'{ano}'}</code> em qualquer texto.</p>
       </Section>
 
@@ -298,6 +274,7 @@ export function Editor({ d, update }: { d: Data; update: Update }) {
       <Section id="topArtist" title={SLIDE_LABELS.topArtist} d={d} update={update}>
         <p className="hint">Usa o artista nº 1 da lista de “Top 5 artistas” (nome, foto, top fã % e fã global #).</p>
         <Text label="Título" value={d.topArtist.headline} onChange={(headline) => a1({ headline })} />
+        <Text label="Marca da lateral" value={d.topArtist.brand} onChange={(brand) => a1({ brand })} hint="O ano é adicionado logo depois, em negrito." />
         <Text label="Texto da lateral" value={d.topArtist.spine} onChange={(spine) => a1({ spine })} hint="Use {n} para a posição do artista." />
         <label className="check">
           <input type="checkbox" checked={d.topArtist.grayscale} onChange={(e) => a1({ grayscale: e.target.checked })} />
@@ -319,7 +296,10 @@ export function Editor({ d, update }: { d: Data; update: Update }) {
       </Section>
 
       <Section id="summary" title={SLIDE_LABELS.summary} d={d} update={update}>
-        <Text label="Título" value={d.summary.headline} onChange={(headline) => sm({ headline })} />
+        <div className="two">
+          <Text label="Rótulo dos artistas" value={d.summary.artistsLabel} onChange={(artistsLabel) => sm({ artistsLabel })} />
+          <Text label="Rótulo das músicas" value={d.summary.songsLabel} onChange={(songsLabel) => sm({ songsLabel })} />
+        </div>
         <p className="hint">O resumo junta artistas, músicas, minutos e gênero favorito dos outros slides.</p>
       </Section>
     </div>

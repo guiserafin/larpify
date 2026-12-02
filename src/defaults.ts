@@ -23,8 +23,6 @@ export const STATUS_PRESETS: { title: string; description: string }[] = [
 ];
 
 export const DEFAULT_DATA: Data = {
-  theme: 'holo',
-  seed: 7,
   enabled: {
     introTrack: true,
     minutes: true,
@@ -67,7 +65,7 @@ export const DEFAULT_DATA: Data = {
       { title: 'Mapa sem Norte', artist: 'Teo Sal', cover: null, plays: 151 },
     ],
   },
-  topArtist: { headline: 'Artista que mais ouvi', spine: '{n}º artista que você mais ouviu', grayscale: false },
+  topArtist: { headline: 'Artista que mais ouvi', brand: 'Retrospectiva', spine: '{n}º artista que você mais ouviu', grayscale: false },
   topArtists: {
     headline: 'Artistas que mais ouvi',
     items: [
@@ -78,7 +76,7 @@ export const DEFAULT_DATA: Data = {
       { name: 'Teo Sal', image: null, fanPercent: '7%', fanRank: 530884, tied: false },
     ],
   },
-  summary: { headline: 'Meu {ano} no Larpify' },
+  summary: { artistsLabel: 'Artistas que mais ouvi', songsLabel: 'Músicas mais ouvidas' },
 };
 
 export function fill(text: string, d: Data): string {
