@@ -64,22 +64,90 @@ function useViewport() {
 }
 
 const STORY_MS = 6000;
+const COFFEE_URL = 'https://buymeacoffee.com/guiserafin';
 
-function Story({ d, ids, start, onClose }: { d: Data; ids: SlideId[]; start: number; onClose: () => void }) {
+function CoffeeIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
+      <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+      <path d="M6 2v2M10 2v2M14 2v2" />
+    </svg>
+  );
+}
+
+type CoffeeReason = 'story' | 'download';
+
+const COFFEE_COPY: Record<CoffeeReason, { title: string; text: string }> = {
+  story: {
+    title: 'Curtiu sua retrospectiva?',
+    text: 'O Larpify é gratuito e feito por uma pessoa só. Se ele te divertiu, que tal me pagar um café?',
+  },
+  download: {
+    title: 'Seu card tá pronto!',
+    text: 'Bora postar! E se o Larpify te ajudou, você pode me apoiar com um café. Ajuda muito a manter o projeto no ar.',
+  },
+};
+
+function CoffeePopup({ reason, onClose }: { reason: CoffeeReason; onClose: () => void }) {
+  const copy = COFFEE_COPY[reason];
+  useEffect(() => {
+    // capture phase so Escape closes only the popup, not the story behind it
+    const on = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', on, true);
+    return () => window.removeEventListener('keydown', on, true);
+  }, [onClose]);
+  return (
+    <div className="coffee-overlay" onClick={onClose}>
+      <div className="coffee-pop" role="dialog" aria-modal="true" aria-labelledby="coffee-title" onClick={(e) => e.stopPropagation()}>
+        <button className="coffee-x" onClick={onClose} aria-label="Fechar">
+          ✕
+        </button>
+        <div className="coffee-cup">
+          <CoffeeIcon size={26} />
+        </div>
+        <h3 id="coffee-title">{copy.title}</h3>
+        <p>{copy.text}</p>
+        <a className="btn coffee" href={COFFEE_URL} target="_blank" rel="noopener noreferrer" onClick={onClose}>
+          <CoffeeIcon /> Me paga um café
+        </a>
+        <button className="link coffee-later" onClick={onClose}>
+          Agora não
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Story({ d, ids, start, onClose, onEnd, onSaved }: { d: Data; ids: SlideId[]; start: number; onClose: () => void; onEnd: () => void; onSaved: () => void }) {
   const [i, setI] = useState(start);
   const [paused, setPaused] = useState(false);
   const [busy, setBusy] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const vp = useViewport();
 
-  const next = useCallback(() => setI((x) => (x + 1 < ids.length ? x + 1 : x)), [ids.length]);
+  const ended = useRef(false);
+  const last = i >= ids.length - 1;
+  const finish = useCallback(() => {
+    if (ended.current) return;
+    ended.current = true;
+    onEnd();
+  }, [onEnd]);
+  const next = useCallback(() => {
+    if (last) finish();
+    else setI((x) => Math.min(ids.length - 1, x + 1));
+  }, [last, finish, ids.length]);
   const prev = useCallback(() => setI((x) => Math.max(0, x - 1)), []);
 
   useEffect(() => {
-    if (paused || i >= ids.length - 1) return;
+    if (paused || (last && ended.current)) return;
     const t = setTimeout(next, STORY_MS);
     return () => clearTimeout(t);
-  }, [i, paused, ids.length, next]);
+  }, [i, paused, last, next]);
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -129,6 +197,9 @@ function Story({ d, ids, start, onClose }: { d: Data; ids: SlideId[]; start: num
               setPaused(true);
               try {
                 await shareOrDownload(await cardToBlob(cardRef.current), `larpify-${String(i + 1).padStart(2, '0')}-${id}.png`);
+                onSaved();
+              } catch (e) {
+                alert((e as Error).message);
               } finally {
                 setBusy(false);
                 setPaused(false);
@@ -170,12 +241,24 @@ export default function App() {
   const cols = galleryW > 1120 ? 3 : galleryW > 700 ? 2 : 1;
   const cardW = Math.min(CARD_W, (galleryW - (cols - 1) * 24) / cols);
 
+  const [coffee, setCoffee] = useState<CoffeeReason | null>(null);
+  const askedAfterDownload = useRef(false);
+  const closeCoffee = useCallback(() => setCoffee(null), []);
+  const onStoryEnd = useCallback(() => setCoffee('story'), []);
+  // shown once per visit, right after the first image is saved
+  const afterDownload = useCallback(() => {
+    if (askedAfterDownload.current) return;
+    askedAfterDownload.current = true;
+    setCoffee('download');
+  }, []);
+
   const saveOne = async (id: SlideId, n: number) => {
     const node = refs.current[id];
     if (!node) return;
     setBusy(id);
     try {
       await shareOrDownload(await cardToBlob(node), `larpify-${String(n + 1).padStart(2, '0')}-${id}.png`);
+      afterDownload();
     } catch (e) {
       alert((e as Error).message);
     } finally {
@@ -192,6 +275,7 @@ export default function App() {
         if (node) zip.file(`larpify-${String(n + 1).padStart(2, '0')}-${id}.png`, await cardToBlob(node));
       }
       download(await zip.generateAsync({ type: 'blob' }), `larpify-${d.profile.year}.zip`);
+      afterDownload();
     } catch (e) {
       alert((e as Error).message);
     } finally {
@@ -208,6 +292,9 @@ export default function App() {
           <em>retrospectiva musical do jeito que você quiser</em>
         </div>
         <div className="top-actions">
+          <a className="btn coffee" href={COFFEE_URL} target="_blank" rel="noopener noreferrer" title="Apoie o Larpify no Buy Me a Coffee">
+            <CoffeeIcon /> <span className="coffee-label">Me paga um café</span>
+          </a>
           <button className="btn ghost" onClick={() => confirm('Voltar tudo para os dados de exemplo?') && setD(DEFAULT_DATA)}>
             Resetar
           </button>
@@ -266,7 +353,8 @@ export default function App() {
         </section>
       </main>
 
-      {story !== null && <Story d={d} ids={ids} start={story} onClose={() => setStory(null)} />}
+      {story !== null && <Story d={d} ids={ids} start={story} onClose={() => setStory(null)} onEnd={onStoryEnd} onSaved={afterDownload} />}
+      {coffee && <CoffeePopup reason={coffee} onClose={closeCoffee} />}
     </div>
   );
 }
