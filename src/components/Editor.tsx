@@ -120,7 +120,7 @@ function TrackRow({ track, onPatch, index, onMove, playsLabel = 'Plays', showPla
       <ImagePick label="Capa" value={track.cover} onChange={(cover) => onPatch({ cover })} />
       <div className="row-fields">
         <SearchInput type="track" placeholder="Título (busque no Spotify)" value={track.title} busy={busy} onChange={(title) => onPatch({ title })} onPick={pick} />
-        <input type="text" placeholder="Artista" value={track.artist} onChange={(e) => onPatch({ artist: e.target.value })} />
+        <SearchInput type="artist" placeholder="Artista (busque no Spotify)" value={track.artist} onChange={(artist) => onPatch({ artist })} onPick={(h) => onPatch({ artist: h.name })} />
         {showPlays && (
           <input type="number" placeholder={playsLabel} aria-label={playsLabel} value={track.plays} onChange={(e) => onPatch({ plays: Number(e.target.value) })} />
         )}
@@ -162,7 +162,7 @@ function AlbumRow({ album, onPatch }: { album: AlbumData; onPatch: (p: Partial<A
       <ImagePick label="Capa" value={album.cover} onChange={(cover) => onPatch({ cover })} />
       <div className="row-fields">
         <SearchInput type="album" placeholder="Álbum (busque no Spotify)" value={album.title} busy={busy} onChange={(title) => onPatch({ title })} onPick={pick} />
-        <input type="text" placeholder="Artista" value={album.artist} onChange={(e) => onPatch({ artist: e.target.value })} />
+        <SearchInput type="artist" placeholder="Artista (busque no Spotify)" value={album.artist} onChange={(artist) => onPatch({ artist })} onPick={(h) => onPatch({ artist: h.name })} />
         <input type="number" placeholder="Faixas tocadas" aria-label="Faixas tocadas" value={album.plays} onChange={(e) => onPatch({ plays: Number(e.target.value) })} />
       </div>
     </div>

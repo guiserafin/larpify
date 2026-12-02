@@ -1,4 +1,4 @@
-import { ConfigError, getToken, json, normalize, resetToken, type Kind } from './_spotify';
+import { ConfigError, getToken, json, normalize, resetToken, type Kind } from './_spotify.js';
 
 const KINDS: Kind[] = ['artist', 'album', 'track'];
 
@@ -24,13 +24,17 @@ export async function GET(request: Request) {
       res = await call();
     }
     if (res.status === 429) return json({ error: 'rate_limited' }, 429, { 'Retry-After': res.headers.get('Retry-After') ?? '5' });
-    if (!res.ok) return json({ error: `spotify ${res.status}` }, 502);
+    if (!res.ok) {
+      console.error('spotify search failed', res.status, (await res.text()).slice(0, 300));
+      return json({ error: `spotify ${res.status}` }, 502);
+    }
     // identical queries are served from Vercel's CDN for a day
     return json({ items: normalize(type, await res.json()) }, 200, {
       'Cache-Control': 'public, max-age=300, s-maxage=86400, stale-while-revalidate=86400',
     });
   } catch (e) {
     if (e instanceof ConfigError) return json({ error: 'not_configured' }, 503);
-    return json({ error: 'upstream' }, 502);
+    console.error('search error', e);
+    return json({ error: 'upstream', detail: String((e as Error).message ?? e).slice(0, 200) }, 502);
   }
 }
