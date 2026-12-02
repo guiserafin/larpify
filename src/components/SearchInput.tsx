@@ -1,11 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { search, type Hit, type Kind, type Source } from '../spotify';
-
-const EMPTY_LABEL: Record<Kind, string> = {
-  artist: 'Nenhum artista encontrado',
-  album: 'Nenhum álbum encontrado',
-  track: 'Nenhuma música encontrada',
-};
+import { useI18n } from '../i18n';
 
 /**
  * Text input with Spotify-powered suggestions. Typing works as a plain input;
@@ -26,6 +21,7 @@ export function SearchInput({
   placeholder?: string;
   busy?: boolean;
 }) {
+  const { t } = useI18n();
   const [items, setItems] = useState<Hit[]>([]);
   const [source, setSource] = useState<Source>(null);
   const [open, setOpen] = useState(false);
@@ -122,10 +118,10 @@ export function SearchInput({
       {(busy || loading) && <span className="search-spin" aria-hidden />}
       {showList && (
         <ul className="search-list" id={listId} role="listbox">
-          {status === 'not_configured' && <li className="search-msg">Busca indisponível neste site.</li>}
-          {status === 'rate_limited' && <li className="search-msg">Muitas buscas seguidas. Tenta de novo em alguns segundos.</li>}
-          {status === 'error' && <li className="search-msg">Não consegui buscar agora.</li>}
-          {status === 'ok' && !loading && items.length === 0 && <li className="search-msg">{EMPTY_LABEL[type]}</li>}
+          {status === 'not_configured' && <li className="search-msg">{t.search.notConfigured}</li>}
+          {status === 'rate_limited' && <li className="search-msg">{t.search.rateLimited}</li>}
+          {status === 'error' && <li className="search-msg">{t.search.error}</li>}
+          {status === 'ok' && !loading && items.length === 0 && <li className="search-msg">{t.search.empty[type]}</li>}
           {items.map((h, i) => (
             <li
               key={h.id}
@@ -143,7 +139,7 @@ export function SearchInput({
               </span>
             </li>
           ))}
-          {items.length > 0 && source && <li className="search-attr">Resultados do {source === 'deezer' ? 'Deezer' : 'Spotify'}</li>}
+          {items.length > 0 && source && <li className="search-attr">{t.search.from(source === 'deezer' ? 'Deezer' : 'Spotify')}</li>}
         </ul>
       )}
     </div>

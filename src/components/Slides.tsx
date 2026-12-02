@@ -1,7 +1,8 @@
 import { forwardRef, useCallback, useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { Artist, Data, SlideId, Track } from '../types';
 import { Cover, INK, hash } from '../art';
-import { fill, fmt } from '../defaults';
+import { STYLES_TOKEN, fill as fillRaw, fmt as fmtRaw } from '../defaults';
+import { useI18n, type Strings } from '../i18n';
 import bgIntro from '../assets/bg/intro.jpg';
 import bgMinutes from '../assets/bg/minutes.jpg';
 import bgAge from '../assets/bg/age.jpg';
@@ -75,8 +76,15 @@ const W = ({ children }: { children: ReactNode }) => <span className="wx">{child
 
 type SlideProps = { d: Data; idx: number };
 
+/** Card helpers bound to the current language. */
+function useCardText() {
+  const { t } = useI18n();
+  return { t, fill: (text: string, d: Data) => fillRaw(text, d, t), fmt: (n: number) => fmtRaw(n, t) };
+}
+
 /* ───────────────────────── 1 · first track ───────────────────────── */
 function IntroTrack({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
+  const { t, fill, fmt } = useCardText();
   const tr = d.introTrack.track;
   return (
     <Frame ref={ref} d={d} ink={INK.salmon} bg={bgIntro} className="s-intro">
@@ -86,10 +94,7 @@ function IntroTrack({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
           <W>{fill(d.introTrack.headline, d)}</W>
         </p>
         <h2 className="t-title">
-          <W>
-            {tr.title}
-            {tr.artist && ` de ${tr.artist}`}
-          </W>
+          <W>{tr.artist ? t.card.trackBy(tr.title, tr.artist) : tr.title}</W>
         </h2>
         {d.introTrack.date && (
           <p className="intro-date">
@@ -103,6 +108,7 @@ function IntroTrack({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
 
 /* ───────────────────────── 2 · minutes ───────────────────────── */
 function Minutes({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
+  const { t, fill, fmt } = useCardText();
   const m = d.minutes;
   return (
     <Frame ref={ref} d={d} ink={INK.cyan} bg={bgMinutes} className="s-minutes">
@@ -119,9 +125,8 @@ function Minutes({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
 
 /* ───────────────────────── 3 · listening age ───────────────────────── */
 function Age({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
-  const diff = d.age.age - d.age.lastYear;
-  const abs = Math.abs(diff);
-  const line = diff === 0 ? 'Igual ao ano passado.' : `São ${abs} ${abs === 1 ? 'ano' : 'anos'} a ${diff > 0 ? 'mais' : 'menos'} que no ano passado.`;
+  const { t, fill, fmt } = useCardText();
+  const line = t.card.ageLine(d.age.age - d.age.lastYear);
   return (
     <Frame ref={ref} d={d} ink={INK.lavender} bg={bgAge} className="s-age">
       <p className="age-head">
@@ -138,6 +143,7 @@ function Age({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
 
 /* ───────────────────────── 4 · genres ───────────────────────── */
 function Genres({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
+  const { t, fill, fmt } = useCardText();
   return (
     <Frame ref={ref} d={d} ink={INK.lime} bg={bgGenres} className="s-genres">
       <p className="gen-head">
@@ -160,7 +166,8 @@ function Genres({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
 
 /* ───────────────────────── 5 · status ───────────────────────── */
 function Rich({ text, d }: { text: string; d: Data }) {
-  const parts = fill(text, d).split(/\{estilos\}/i);
+  const { t, fill, fmt } = useCardText();
+  const parts = fill(text, d).split(STYLES_TOKEN).filter((_, i) => i % 2 === 0);
   return (
     <>
       {parts.map((p, i) => (
@@ -223,6 +230,7 @@ function Cube() {
 }
 
 function Status({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
+  const { t, fill, fmt } = useCardText();
   return (
     <Frame ref={ref} d={d} ink={INK.lavender} bg={bgStatus} className="s-status">
       <p className="st-head">
@@ -241,6 +249,7 @@ function Status({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
 
 /* ───────────────────────── 6 · top song ───────────────────────── */
 function TopSong({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
+  const { t, fill, fmt } = useCardText();
   const s = d.topSongs.items[0];
   return (
     <Frame ref={ref} d={d} ink={INK.salmon} bg={bgTopSong} className="s-topsong">
@@ -255,7 +264,7 @@ function TopSong({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
               <W>{s.title}</W>
             </h2>
             <p className="ts-artist">{s.artist}</p>
-            <p className="ts-label">Total de reproduções</p>
+            <p className="ts-label">{t.card.totalPlays}</p>
             <p className="ts-plays">
               <W>{fmt(s.plays)}</W>
             </p>
@@ -288,6 +297,7 @@ function Ladder({ items, round }: { items: { title: string; sub?: string; img: s
 }
 
 function TopSongs({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
+  const { t, fill, fmt } = useCardText();
   const items = d.topSongs.items.slice(0, 5).map((s: Track) => ({ title: s.title, sub: s.artist, img: s.cover }));
   return (
     <Frame ref={ref} d={d} ink={INK.salmon} bg={bgTopSongs} className="s-ladder">
@@ -301,6 +311,7 @@ function TopSongs({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
 
 /* ───────────────────────── 8 · top artist card ───────────────────────── */
 function ArtistCard({ d, a, n }: { d: Data; a: Artist; n: number }) {
+  const { t, fill, fmt } = useCardText();
   const gid = useId().replace(/:/g, '');
   const serial = 100 + (hash(a.name || '?') % 900);
   const spine = fill(d.topArtist.spine, d).replace(/\{n\}/g, String(n));
@@ -325,13 +336,13 @@ function ArtistCard({ d, a, n }: { d: Data; a: Artist; n: number }) {
         <Cover src={a.image} label={a.name || '?'} round className={d.topArtist.grayscale ? 'bw' : ''} />
       </div>
       <strong className="ac-name">
-        <W>{a.name || 'Artista'}</W>
+        <W>{a.name || t.card.artist}</W>
       </strong>
       <div className="ac-rule" />
       <div className="ac-stats">
         <div>
           <span className="ac-label">
-            <W>Top fã %</W>
+            <W>{t.card.topFan}</W>
           </span>
           <span className="ac-value">
             <W>{a.fanPercent}</W>
@@ -339,12 +350,12 @@ function ArtistCard({ d, a, n }: { d: Data; a: Artist; n: number }) {
         </div>
         <div>
           <span className="ac-label">
-            <W>Fã global #</W>
+            <W>{t.card.globalFan}</W>
           </span>
           <span className="ac-value">
             <W>{fmt(a.fanRank)}</W>
           </span>
-          {a.tied && <span className="ac-tied">Empate</span>}
+          {a.tied && <span className="ac-tied">{t.card.tied}</span>}
         </div>
       </div>
       <div className="ac-brand">
@@ -359,6 +370,7 @@ function ArtistCard({ d, a, n }: { d: Data; a: Artist; n: number }) {
 }
 
 function TopArtist({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
+  const { t, fill, fmt } = useCardText();
   const a = d.topArtists.items[0];
   return (
     <Frame ref={ref} d={d} ink={INK.sky} bg={bgTopArtist} className="s-topartist">
@@ -372,6 +384,7 @@ function TopArtist({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
 
 /* ───────────────────────── 9 · top artists ───────────────────────── */
 function TopArtists({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
+  const { t, fill, fmt } = useCardText();
   const items = d.topArtists.items.slice(0, 5).map((a) => ({ title: a.name, img: a.image }));
   return (
     <Frame ref={ref} d={d} ink={INK.lavender} bg={bgStatus} className="s-ladder s-artists">
@@ -385,6 +398,7 @@ function TopArtists({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
 
 /* ───────────────────────── 10 · summary ───────────────────────── */
 function Summary({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
+  const { t, fill, fmt } = useCardText();
   const top = d.topArtists.items[0];
   return (
     <Frame ref={ref} d={d} ink={INK.salmon} bg={bgSummary} className="s-summary">
@@ -413,11 +427,11 @@ function Summary({ d }: SlideProps, ref: React.Ref<HTMLDivElement>) {
           </ol>
         </div>
         <div>
-          <span className="sum-label">Minutos ouvidos</span>
+          <span className="sum-label">{t.card.minutes}</span>
           <strong>{fmt(d.minutes.minutes)}</strong>
         </div>
         <div>
-          <span className="sum-label">Gênero favorito</span>
+          <span className="sum-label">{t.card.genre}</span>
           <strong>{d.genres.items[0]}</strong>
         </div>
       </div>

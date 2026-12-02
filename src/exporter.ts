@@ -22,12 +22,12 @@ export function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-export async function shareOrDownload(blob: Blob, name: string) {
+export async function shareOrDownload(blob: Blob, name: string, title = 'Larpify') {
   const file = new File([blob], name, { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.canShare && nav.canShare({ files: [file] })) {
     try {
-      await nav.share({ files: [file], title: 'Meu Larpify' });
+      await nav.share({ files: [file], title });
       return;
     } catch (e) {
       if ((e as Error).name === 'AbortError') return;
