@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { search, type Hit, type Kind } from '../spotify';
+import { search, type Hit, type Kind, type Source } from '../spotify';
 
 const EMPTY_LABEL: Record<Kind, string> = {
   artist: 'Nenhum artista encontrado',
@@ -27,6 +27,7 @@ export function SearchInput({
   busy?: boolean;
 }) {
   const [items, setItems] = useState<Hit[]>([]);
+  const [source, setSource] = useState<Source>(null);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [active, setActive] = useState(-1);
@@ -50,6 +51,7 @@ export function SearchInput({
         const r = await search(type, q, ctrl.signal);
         if (r.ok) {
           setItems(r.items);
+          setSource(r.source);
           setStatus('ok');
         } else {
           setItems([]);
@@ -120,7 +122,7 @@ export function SearchInput({
       {(busy || loading) && <span className="search-spin" aria-hidden />}
       {showList && (
         <ul className="search-list" id={listId} role="listbox">
-          {status === 'not_configured' && <li className="search-msg">Busca do Spotify ainda não configurada neste site.</li>}
+          {status === 'not_configured' && <li className="search-msg">Busca indisponível neste site.</li>}
           {status === 'rate_limited' && <li className="search-msg">Muitas buscas seguidas. Tenta de novo em alguns segundos.</li>}
           {status === 'error' && <li className="search-msg">Não consegui buscar agora.</li>}
           {status === 'ok' && !loading && items.length === 0 && <li className="search-msg">{EMPTY_LABEL[type]}</li>}
@@ -141,7 +143,7 @@ export function SearchInput({
               </span>
             </li>
           ))}
-          {items.length > 0 && <li className="search-attr">Resultados do Spotify</li>}
+          {items.length > 0 && source && <li className="search-attr">Resultados do {source === 'deezer' ? 'Deezer' : 'Spotify'}</li>}
         </ul>
       )}
     </div>

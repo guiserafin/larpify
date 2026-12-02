@@ -1,6 +1,14 @@
 // Same-origin proxy for Spotify cover art, so images can be drawn on a canvas and
-// exported as PNG without CORS issues. Only Spotify's image CDN is allowed.
-const ALLOWED = new Set(['i.scdn.co', 'mosaic.scdn.co', 'image-cdn-ak.spotifycdn.com', 'image-cdn-fa.spotifycdn.com']);
+// exported as PNG without CORS issues. Only Spotify's and Deezer's image CDNs are allowed.
+const ALLOWED = new Set([
+  'i.scdn.co',
+  'mosaic.scdn.co',
+  'image-cdn-ak.spotifycdn.com',
+  'image-cdn-fa.spotifycdn.com',
+  'cdn-images.dzcdn.net',
+  'e-cdns-images.dzcdn.net',
+  'cdns-images.dzcdn.net',
+]);
 
 export async function GET(request: Request) {
   const raw = new URL(request.url).searchParams.get('url') ?? '';
