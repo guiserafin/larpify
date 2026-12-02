@@ -90,9 +90,13 @@ export const DEFAULT_DATA: Data = {
     ],
   },
   topArtist: {
-    headline: 'Seu artista nº 1',
-    fanPercent: 'top 0,5%',
-    note: 'dos fãs no mundo inteiro.',
+    headline: 'Meu artista do ano',
+    fanPercent: '0,1%',
+    globalRank: 180476,
+    tied: true,
+    spine: '1º artista do ano',
+    serial: '897',
+    grayscale: true,
   },
   album: {
     headline: 'O álbum que ficou no repeat',

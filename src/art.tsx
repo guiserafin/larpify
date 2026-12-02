@@ -19,7 +19,7 @@ export const THEMES: Theme[] = [
 
 export const themeById = (id: string) => THEMES.find((t) => t.id === id) ?? THEMES[0];
 
-function mulberry32(seed: number) {
+export function mulberry32(seed: number) {
   let a = seed >>> 0;
   return () => {
     a |= 0;

@@ -307,8 +307,22 @@ export function Editor({ d, update }: { d: Data; update: Update }) {
       <Section id="topArtist" title={SLIDE_LABELS.topArtist} d={d} update={update}>
         <p className="hint">Usa o artista nº 1 da lista acima.</p>
         <Text label="Título" value={d.topArtist.headline} onChange={(headline) => a1({ headline })} />
-        <Text label="Ranking de fã" value={d.topArtist.fanPercent} onChange={(fanPercent) => a1({ fanPercent })} />
-        <Text label="Complemento" value={d.topArtist.note} onChange={(note) => a1({ note })} />
+        <div className="two">
+          <Text label="Top fã %" value={d.topArtist.fanPercent} onChange={(fanPercent) => a1({ fanPercent })} />
+          <Num label="Nº de fã global" value={d.topArtist.globalRank} onChange={(globalRank) => a1({ globalRank })} />
+        </div>
+        <label className="check">
+          <input type="checkbox" checked={d.topArtist.tied} onChange={(e) => a1({ tied: e.target.checked })} />
+          Mostrar selo “empatado”
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={d.topArtist.grayscale} onChange={(e) => a1({ grayscale: e.target.checked })} />
+          Foto em preto e branco
+        </label>
+        <div className="two">
+          <Text label="Texto da lateral" value={d.topArtist.spine} onChange={(spine) => a1({ spine })} />
+          <Text label="Nº do card" value={d.topArtist.serial} onChange={(serial) => a1({ serial })} />
+        </div>
       </Section>
 
       <Section id="album" title={SLIDE_LABELS.album} d={d} update={update}>

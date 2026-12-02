@@ -42,7 +42,7 @@ export interface Data {
   topSongs: { headline: string; items: Track[] };
   topSong: { headline: string; note: string };
   topArtists: { headline: string; items: Artist[] };
-  topArtist: { headline: string; fanPercent: string; note: string };
+  topArtist: { headline: string; fanPercent: string; globalRank: number; tied: boolean; spine: string; serial: string; grayscale: boolean };
   album: { headline: string; title: string; artist: string; cover: Img; plays: number; note: string };
   age: { headline: string; age: number; lastYear: number; note: string };
   status: { headline: string; title: string; description: string };

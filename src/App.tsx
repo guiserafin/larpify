@@ -16,7 +16,13 @@ function load(): Data {
     const raw = localStorage.getItem(KEY);
     if (!raw) return DEFAULT_DATA;
     const saved = JSON.parse(raw) as Partial<Data>;
-    return { ...DEFAULT_DATA, ...saved, enabled: { ...DEFAULT_DATA.enabled, ...(saved.enabled ?? {}) } };
+    const out = { ...DEFAULT_DATA, ...saved } as Record<string, unknown>;
+    // merge each section with its defaults so fields added in new versions get a value
+    for (const [k, v] of Object.entries(DEFAULT_DATA)) {
+      const sv = (saved as Record<string, unknown>)[k];
+      if (v && typeof v === 'object' && !Array.isArray(v) && sv && typeof sv === 'object') out[k] = { ...v, ...sv };
+    }
+    return out as unknown as Data;
   } catch {
     return DEFAULT_DATA;
   }

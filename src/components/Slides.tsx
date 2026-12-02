@@ -1,6 +1,6 @@
 import { forwardRef, type CSSProperties, type ReactNode } from 'react';
 import type { Data, SlideId } from '../types';
-import { Blob, Contours, Cover, Mark, themeById, type Theme } from '../art';
+import { Blob, Contours, Cover, Mark, mulberry32, themeById, type Theme } from '../art';
 import { fill, fmt } from '../defaults';
 
 interface FrameProps {
@@ -11,9 +11,10 @@ interface FrameProps {
   children: ReactNode;
   blob?: { cx: number; cy: number; r: number; blur?: number; opacity?: number };
   className?: string;
+  bare?: boolean;
 }
 
-const Frame = forwardRef<HTMLDivElement, FrameProps>(function Frame({ d, t, idx, accent, children, blob, className = '' }, ref) {
+const Frame = forwardRef<HTMLDivElement, FrameProps>(function Frame({ d, t, idx, accent, children, blob, className = '', bare = false }, ref) {
   const a = t.accents[accent % 4];
   const b = t.accents[(accent + 1) % 4];
   const style = {
@@ -30,15 +31,17 @@ const Frame = forwardRef<HTMLDivElement, FrameProps>(function Frame({ d, t, idx,
   const seed = d.seed * 31 + idx;
   return (
     <div ref={ref} className={`card ${className}`} style={style}>
-      <Contours seed={seed} color={a} />
+      {!bare && <Contours seed={seed} color={a} />}
       {blob && <Blob seed={seed} colors={[a, b]} cx={blob.cx} cy={blob.cy} r={blob.r} blur={blob.blur} opacity={blob.opacity} />}
-      <div className="card-top">
-        <span className="brand">
-          <Mark color={a} /> Larpify
-        </span>
-        <span className="year">{d.profile.year}</span>
-      </div>
-      <div className="card-body">{children}</div>
+      {!bare && (
+        <div className="card-top">
+          <span className="brand">
+            <Mark color={a} /> Larpify
+          </span>
+          <span className="year">{d.profile.year}</span>
+        </div>
+      )}
+      {bare ? children : <div className="card-body">{children}</div>}
     </div>
   );
 });
@@ -181,18 +184,68 @@ function TopArtists({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
   );
 }
 
+function Sparkles({ seed, n = 70 }: { seed: number; n?: number }) {
+  const rand = mulberry32(seed);
+  return (
+    <svg className="tc-sparkles" viewBox="0 0 264 400" aria-hidden>
+      {Array.from({ length: n }, (_, i) => {
+        // denser around the lower edge of the photo, fading downwards
+        const x = rand() * 264;
+        const y = 120 + Math.pow(rand(), 1.6) * 200;
+        const r = 0.6 + rand() * (i % 9 === 0 ? 3.2 : 1.4);
+        const o = 0.25 + rand() * 0.6;
+        return i % 9 === 0 ? (
+          <path key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(r / 4).toFixed(2)})`} d="M0-4C.4-1 1-.4 4 0 1 .4.4 1 0 4-.4 1-1 .4-4 0-1-.4-.4-1 0-4z" fill="#fff" opacity={o} />
+        ) : (
+          <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r={(r / 2).toFixed(2)} fill="#fff" opacity={o} />
+        );
+      })}
+    </svg>
+  );
+}
+
 function TopArtist({ d, idx }: SlideProps, ref: React.Ref<HTMLDivElement>) {
   const t = themeById(d.theme);
   const a = d.topArtists.items[0];
-  if (!a) return <Frame ref={ref} d={d} t={t} idx={idx} accent={3}>{null}</Frame>;
+  const ta = d.topArtist;
   return (
-    <Frame ref={ref} d={d} t={t} idx={idx} accent={3} blob={{ cx: 180, cy: 205, r: 118 }} className="s-hero">
-      <p className="eyebrow">{fill(d.topArtist.headline, d)}</p>
-      <Cover src={a.image} label={a.name} theme={t} round className="hero-cover" />
-      <h2 className="display lg">{a.name}</h2>
-      <p className="lead">
-        {fmt(a.minutes)} minutos juntos. Você está no <span className="hl">{d.topArtist.fanPercent}</span> {fill(d.topArtist.note, d)}
-      </p>
+    <Frame ref={ref} d={d} t={t} idx={idx} accent={2} bare className="s-tcard">
+      <div className="tc-glow" />
+      <h2 className="tc-title">{fill(ta.headline, d)}</h2>
+      <div className="tc">
+        <div className="tc-main">
+          <div className="tc-photo">
+            <Cover src={a?.image ?? null} label={a?.name ?? '?'} theme={t} round className={ta.grayscale ? 'bw' : ''} />
+          </div>
+          <Sparkles seed={d.seed * 17 + idx} />
+          <strong className="tc-name">{a?.name ?? 'Artista'}</strong>
+          <div className="tc-rule" />
+          <div className="tc-stats">
+            <div>
+              <span className="tc-label">Top fã %</span>
+              <span className="tc-value">{ta.fanPercent}</span>
+            </div>
+            <div>
+              <span className="tc-label">Nº de fã global</span>
+              <span className="tc-value">{fmt(ta.globalRank)}</span>
+              {ta.tied && <span className="tc-tied">empatado</span>}
+            </div>
+          </div>
+        </div>
+        <div className="tc-spine">
+          <span className="tc-brand">
+            <Mark size={13} color="currentColor" /> Larpify {d.profile.year}
+          </span>
+          <span className="tc-spine-txt">{fill(ta.spine, d)}</span>
+          <span className="tc-serial">{ta.serial}</span>
+        </div>
+      </div>
+      <div className="tc-foot">
+        <span className="tc-badge">
+          <Mark size={18} color="var(--bg)" />
+        </span>
+        <span>larpify</span>
+      </div>
     </Frame>
   );
 }
